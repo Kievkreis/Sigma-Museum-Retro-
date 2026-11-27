@@ -19,7 +19,7 @@
     var hero = document.getElementById('hero'), ex = document.getElementById('exhibits');
     var img = hero && hero.querySelector('.hero__content-media img[data-nimg]');
     if (!hero || !ex || !img) return;
-    var off = matchMedia('(max-width:900px),(prefers-reduced-motion:reduce)');
+    var off = matchMedia('(prefers-reduced-motion:reduce)');
     var el = document.createElement('div'); el.id = 'jump'; el.setAttribute('aria-hidden', 'true');
     var pre = document.createElement('pre'); el.appendChild(pre); document.body.appendChild(el);
     var TEXT = 'C:\\MUSEUM> RUN EXHIBITS.EXE\n\nLOADING 29 EXHIBITS   1987 - 2006\n', last = '';
@@ -30,10 +30,14 @@
       if (off.matches) return;
       var vw = innerWidth, vh = innerHeight, hr = hero.getBoundingClientRect(), er = ex.getBoundingClientRect();
       var total = (er.top - hr.bottom) + vh, p = total > 0 ? (vh - hr.bottom) / total : 0;
-      if (p <= 0 || p >= 1.25) { if (el.style.opacity !== '0') el.style.opacity = '0'; return; }
+      if (p <= 0 || p >= 1.25) { if (el.style.opacity !== '0') { el.style.opacity = '0'; img.style.transform = ''; } return; }
       var g = clamp(p / 0.45, 0, 1); g = g * g * (3 - 2 * g);
+      /* the computer itself moves towards you while its screen opens */
+      img.style.transformOrigin = '40.1% 44.9%'; img.style.transform = g > 0 ? 'scale(' + (1 + g * 1.6) + ')' : '';
       var ir = img.getBoundingClientRect();
       var x = ir.left + ir.width * SX, y = ir.top + ir.height * SY, w = ir.width * SW, h = ir.height * SH;
+      /* on narrow layouts the computer has already scrolled away: open from the middle of the window instead */
+      if (y + h < 0 || y > vh || x + w < 0 || x > vw) { w = Math.min(vw * 0.5, 320); h = w * 0.8; x = (vw - w) / 2; y = (vh - h) / 2; }
       x += (0 - x) * g; y += (0 - y) * g; w += (vw - w) * g; h += (vh - h) * g;
       el.style.transform = 'translate(' + x + 'px,' + y + 'px)'; el.style.width = w + 'px'; el.style.height = h + 'px';
       el.style.borderRadius = (26 * (1 - g)) + 'px';

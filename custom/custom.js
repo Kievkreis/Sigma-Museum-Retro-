@@ -23,8 +23,10 @@
     var root = document.documentElement, fr = document.createElement('iframe');
     fr.id = 'hero3d'; fr.src = './computer-museum/hero.html'; fr.setAttribute('aria-hidden', 'true'); fr.tabIndex = -1; fr.title = '3D computer';
     document.body.appendChild(fr); root.classList.add('hero3d-on');
-    var el = document.createElement('div'); el.id = 'jump'; el.setAttribute('aria-hidden', 'true'); var pre = document.createElement('pre'); el.appendChild(pre); document.body.appendChild(el);
-    var TEXT = 'C:\\MUSEUM> RUN OLDBUTGOLD.EXE\n\nLOADING 29 EXHIBITS   1987 - 2006\n', last = '', ready = false, queued = false, shown = true;
+    var el = document.createElement('div'); el.id = 'jump'; el.setAttribute('aria-hidden', 'true'); document.body.appendChild(el);
+    var el2 = document.createElement('div'); el2.className = 'jump__in'; el2.innerHTML = '<b>Old but Gold</b><span>ENTERING THE MUSEUM</span><i><u></u></i><em>29 EXHIBITS \u00B7 1987 \u2192 2006</em>'; el.appendChild(el2); var fillBar = el2.querySelector('u');
+    var ready = false, queued = false, shown = true, mx = 0, my = 0;
+    addEventListener('pointermove', function (e) { mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; if (scrollY < innerHeight) queue(); }, { passive: true });
     addEventListener('message', function (e) {
       if (e.source !== fr.contentWindow || !e.data) return;
       if (e.data.museumHeroReady) { ready = true; fr.classList.add('on'); queue(); }
@@ -32,14 +34,14 @@
     });
     function draw() {
       queued = false;
-      var end = door.getBoundingClientRect().top + scrollY, p = end > 0 ? scrollY / end : 0, active = p < 1.1;
+      /* The flight uses the scroll up to the moment the door section reaches the bottom of the window, so the
+         3D computer never sits on top of the door. The dark screen then fades away gently while the door scrolls in. */
+      var vh = innerHeight, end = door.getBoundingClientRect().top + scrollY, E = Math.max(1, end - vh), p = scrollY / E, active = p < 0.97;
       if (active !== shown) { shown = active; fr.style.visibility = active ? 'visible' : 'hidden'; }
-      if (ready && fr.contentWindow) fr.contentWindow.postMessage({ museumHero: p, active: active }, '*');
-      var o = clamp((p - 0.78) / 0.06, 0, 1) * (1 - clamp((p - 0.92) / 0.08, 0, 1));
-      el.style.opacity = String(o);
-      var t = clamp((p - 0.8) / 0.07, 0, 1), bars = Math.round(clamp((p - 0.87) / 0.05, 0, 1) * 24);
-      var s = o <= 0 ? '' : TEXT.slice(0, Math.round(TEXT.length * t)) + (t >= 1 ? '\n' + new Array(bars + 1).join('\u2588') + new Array(25 - bars).join('\u2591') : '_');
-      if (s !== last) { pre.textContent = s; last = s; }
+      if (ready && fr.contentWindow) fr.contentWindow.postMessage({ museumHero: Math.min(p, 1.05), active: active, mx: mx, my: my }, '*');
+      var o = clamp((p - 0.78) / 0.12, 0, 1) * (1 - clamp((scrollY - E) / (vh * 0.85), 0, 1));
+      el.style.opacity = String(o); el.style.visibility = o > 0 ? 'visible' : 'hidden';
+      fillBar.style.width = (clamp((p - 0.82) / 0.16, 0, 1) * 100) + '%';
     }
     function queue() { if (!queued) { queued = true; requestAnimationFrame(draw); } }
     addEventListener('scroll', queue, { passive: true }); addEventListener('resize', queue); queue();

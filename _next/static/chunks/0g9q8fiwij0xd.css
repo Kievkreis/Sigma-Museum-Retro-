@@ -105,13 +105,18 @@ html{-webkit-text-size-adjust:100%;line-height:1.15}body{margin:0}main{display:b
 #exhibits{display:none!important}
 
 /* 3D hero computer (computer-museum/hero.html in a transparent frame) and the dive into its screen */
-.hero3d-on #hero{margin-bottom:140vh}
+.hero3d-on #hero{margin-bottom:150vh}
 .hero3d-on .hero__content-media-items{visibility:hidden}
 #hero3d{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .7s;background:transparent;color-scheme:normal}
 #hero3d.on{opacity:1}
-#jump{position:fixed;inset:0;z-index:9000;pointer-events:none;opacity:0;background:#040604}
-#jump::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to bottom,rgba(255,255,255,.035) 0 1px,transparent 1px 4px)}
-#jump pre{position:absolute;left:8vw;top:18vh;right:8vw;margin:0;font-family:PixelMono,ui-monospace,monospace;color:#7ee35a;text-shadow:0 0 12px rgba(126,227,90,.7);font-size:clamp(16px,1.9vw,30px);line-height:1.6;white-space:pre-wrap}
+#jump{position:fixed;inset:0;z-index:9000;pointer-events:none;opacity:0;visibility:hidden;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 50%,#0f2a10 0%,#061006 55%,#020402 100%)}
+#jump::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.28) 0 1px,transparent 1px 4px);box-shadow:inset 0 0 220px rgba(0,0,0,.85)}
+.jump__in{display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center;color:#8df06a;padding:24px}
+.jump__in b{font-family:PixelBold,system-ui,sans-serif;font-weight:400;font-size:clamp(44px,8vw,120px);line-height:1;text-shadow:0 0 28px rgba(110,224,74,.75)}
+.jump__in span{font-family:PixelMono,ui-monospace,monospace;font-size:clamp(14px,1.6vw,22px);letter-spacing:.3em;text-shadow:0 0 10px rgba(110,224,74,.8)}
+.jump__in i{display:block;width:min(420px,70vw);height:18px;border:2px solid #8df06a;padding:3px;box-shadow:0 0 14px rgba(110,224,74,.45)}
+.jump__in u{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#8df06a 0 10px,transparent 10px 14px)}
+.jump__in em{font-style:normal;font-family:PixelMono,ui-monospace,monospace;font-size:clamp(12px,1.2vw,16px);opacity:.75}
 @media (prefers-reduced-motion:reduce){#jump,#hero3d{display:none!important}}
 
 /* speech bubbles in the queue */

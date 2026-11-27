@@ -58,34 +58,50 @@ try {
   Object.assign(key.shadow.camera, { left: -62, right: 62, top: 62, bottom: -62, near: 5, far: 150 }); scene.add(key, key.target);
 
   /* ---------- a room ---------- */
-  let room = null, roomI = -1, exhibits = [], proxies = [], busy = false;
+  let room = null, roomI = -1, exhibits = [], proxies = [], busy = false, goal = null;
+  const loader = new THREE.TextureLoader();
+  const marker = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.3, 32), new THREE.MeshBasicMaterial({ color: 0xf7a918, toneMapped: false, transparent: true, opacity: 0.9 })); marker.rotation.x = -Math.PI / 2; marker.position.y = 0.08; marker.visible = false; scene.add(marker);
   const fade = $('fade'), bar = $('bar').firstElementChild;
+  const anim = []; // textures that scroll (door portals)
+  let doors = [];
+  const carpetT = tex(64, 128, (g) => { g.fillStyle = '#3d1a26'; g.fillRect(0, 0, 64, 128); g.fillStyle = '#f7a918'; g.fillRect(3, 0, 2, 128); g.fillRect(59, 0, 2, 128); g.strokeStyle = 'rgba(247,169,24,.55)'; g.lineWidth = 3; for (const y of [44, 108]) { g.beginPath(); g.moveTo(20, y); g.lineTo(32, y - 14); g.lineTo(44, y); g.stroke(); } }, { repeat: [1, RL / 16] });
+  const coneM = new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const glowT = tex(64, 64, (g) => { const r = g.createLinearGradient(0, 64, 0, 0); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
+  function portal(color) { const t = tex(8, 64, (g) => { const c = new THREE.Color(color); for (let y = 0; y < 64; y++) { const k = 0.35 + 0.65 * Math.pow(Math.abs(Math.sin(y / 64 * Math.PI * 2)), 2); g.fillStyle = `rgb(${c.r * 255 * k | 0},${c.g * 255 * k | 0},${c.b * 255 * k | 0})`; g.fillRect(0, y, 8, 1); } }, { repeat: [1, 2] }); anim.push(t); return new THREE.MeshBasicMaterial({ map: t, toneMapped: false }); }
   function shell(i) {
-    const g = new THREE.Group(), r = ROOMS[i], zc = -RL / 2;
+    const g = new THREE.Group(), r = ROOMS[i], zc = -RL / 2; anim.length = 0; doors = [];
     mesh(new THREE.PlaneGeometry(RW, RL), M.floor, 0, 0, zc, g).rotation.x = -Math.PI / 2;
+    mesh(new THREE.PlaneGeometry(9, RL - 8), new THREE.MeshStandardMaterial({ map: carpetT, roughness: 0.95, envMapIntensity: 0.1 }), 0, 0.03, zc, g).rotation.x = -Math.PI / 2;
     mesh(new THREE.PlaneGeometry(RW, RL), M.ceil, 0, RH, zc, g).rotation.x = Math.PI / 2;
+    const neon = new THREE.MeshBasicMaterial({ color: r.accent, toneMapped: false });
     for (const s of [-1, 1]) {
       const w = mesh(new THREE.PlaneGeometry(RL, RH), M.wall, s * RW / 2, RH / 2, zc, g); w.rotation.y = -s * Math.PI / 2;
-      const b = mesh(new THREE.PlaneGeometry(RL, 2.6), M.band, s * (RW / 2 - 0.05), 19.5, zc, g); b.rotation.y = -s * Math.PI / 2;
+      const b = mesh(new THREE.PlaneGeometry(RL, 2.6), M.band, s * (RW / 2 - 0.05), 20.5, zc, g); b.rotation.y = -s * Math.PI / 2;
+      mesh(new THREE.BoxGeometry(0.25, 0.25, RL - 6), neon, s * (RW / 2 - 0.3), 0.5, zc, g).receiveShadow = false;
+      // pilasters between the bays, each with a neon line
+      for (let k = -1; k < 5; k++) { const z = FIRST + STEP / 2 - (k + 1) * STEP; if (z < -RL + 2 || z > -2) continue; mesh(new THREE.BoxGeometry(1.6, RH, 2.4), M.frame, s * (RW / 2 - 0.8), RH / 2, z, g, true); mesh(new THREE.BoxGeometry(0.12, RH - 2, 0.3), neon, s * (RW / 2 - 1.66), RH / 2, z, g).receiveShadow = false; }
     }
-    // end walls with a doorway each
+    // end walls: a neon-framed portal each
     for (const [z, face] of [[0, Math.PI], [-RL, 0]]) {
+      const exit = z !== 0, to = exit ? ROOMS[i + 1] : ROOMS[i - 1], dir = exit ? 1 : -1, inn = exit ? 1 : -1, col = to ? to.accent : (exit ? '#5a4a40' : '#9ad0ff');
       const sw = (RW - DOOR_W) / 2;
       for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(sw, RH, 1), M.wall, s * (DOOR_W / 2 + sw / 2), RH / 2, z, g);
       mesh(new THREE.BoxGeometry(DOOR_W, RH - DOOR_H, 1), M.wall, 0, DOOR_H + (RH - DOOR_H) / 2, z, g);
-      mesh(new THREE.BoxGeometry(DOOR_W + 2, 1, 1.6), M.frame, 0, DOOR_H + 0.5, z, g);
-      for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(1, DOOR_H, 1.6), M.frame, s * (DOOR_W / 2 + 0.5), DOOR_H / 2, z, g);
-      const exit = z !== 0, to = exit ? ROOMS[i + 1] : ROOMS[i - 1];
-      const hole = mesh(new THREE.PlaneGeometry(DOOR_W, DOOR_H), to || !exit ? M.lamp : M.dark, 0, DOOR_H / 2, z + (exit ? -0.4 : 0.4), g); hole.rotation.y = face;
-      hole.material = to ? new THREE.MeshBasicMaterial({ color: new THREE.Color(to.accent).multiplyScalar(0.55), toneMapped: false }) : (exit ? M.dark : new THREE.MeshBasicMaterial({ color: 0x2a1a2c }));
+      mesh(new THREE.BoxGeometry(DOOR_W + 3.2, 1.6, 2.2), M.frame, 0, DOOR_H + 0.8, z, g, true);
+      for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(1.6, DOOR_H, 2.2), M.frame, s * (DOOR_W / 2 + 0.8), DOOR_H / 2, z, g, true);
+      const tube = new THREE.MeshBasicMaterial({ color: col, toneMapped: false });
+      mesh(new THREE.BoxGeometry(DOOR_W + 0.5, 0.35, 0.35), tube, 0, DOOR_H + 0.05, z + inn * 1.2, g).receiveShadow = false;
+      for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(0.35, DOOR_H, 0.35), tube, s * (DOOR_W / 2 + 0.05), DOOR_H / 2, z + inn * 1.2, g).receiveShadow = false;
+      const hole = new THREE.Mesh(new THREE.PlaneGeometry(DOOR_W, DOOR_H), to || !exit ? portal(col) : M.dark); hole.position.set(0, DOOR_H / 2, z - inn * 0.3); hole.rotation.y = face; hole.userData.dir = dir; g.add(hole);
+      if (to || !exit) { doors.push(hole);
+        const spill = new THREE.Mesh(new THREE.PlaneGeometry(DOOR_W + 6, 22), new THREE.MeshBasicMaterial({ map: glowT, color: col, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false })); spill.rotation.x = -Math.PI / 2; spill.rotation.z = exit ? Math.PI : 0; spill.position.set(0, 0.06, z + inn * 11.5); g.add(spill);
+        const pl = new THREE.PointLight(col, 260, 55, 2); pl.position.set(0, 10, z + inn * 6); g.add(pl); }
       const label = exit ? (to ? `${to.years}  →` : 'THE END') : (to ? `←  ${to.years}` : '←  STREET');
-      const sg = sign(label, exit && to ? to.accent : '#e9d1b2', 30, 4.6, 54); sg.position.set(0, DOOR_H + 4.4, z + (exit ? 0.7 : -0.7)); sg.rotation.y = exit ? 0 : Math.PI; g.add(sg);
+      const sg = sign(label, col, 30, 4.6, 54); sg.position.set(0, DOOR_H + 4.6, z + inn * 0.7); sg.rotation.y = exit ? 0 : Math.PI; g.add(sg);
     }
-    const big = sign(r.years, r.accent, 46, 8, 80); big.position.set(-RW / 2 + 0.2, 25, zc); big.rotation.y = Math.PI / 2; g.add(big);
-    const big2 = sign(r.name.toUpperCase(), '#e9d1b2', 30, 6, 70); big2.position.set(RW / 2 - 0.2, 25, zc); big2.rotation.y = -Math.PI / 2; g.add(big2);
-    // ceiling lamps down the aisle
-    for (let k = 0; k < 4; k++) { const z = -14 - k * 25; mesh(new THREE.BoxGeometry(10, 0.5, 3), M.lamp, 0, RH - 0.3, z, g); const p = new THREE.PointLight(0xffc98a, 420, 90, 2); p.position.set(0, RH - 3, z); g.add(p); }
-    for (const s of [-1, 1]) { const n = mesh(new THREE.BoxGeometry(0.25, 0.25, RL - 6), new THREE.MeshBasicMaterial({ color: r.accent, toneMapped: false }), s * (RW / 2 - 0.3), 0.5, zc, g); n.receiveShadow = false; }
+    const big = sign(r.years, r.accent, 46, 8, 80); big.position.set(-RW / 2 + 0.2, 26, zc); big.rotation.y = Math.PI / 2; g.add(big);
+    const big2 = sign(r.name.toUpperCase(), '#e9d1b2', 30, 6, 70); big2.position.set(RW / 2 - 0.2, 26, zc); big2.rotation.y = -Math.PI / 2; g.add(big2);
+    for (let k = 0; k < 4; k++) { const z = -14 - k * 25; mesh(new THREE.BoxGeometry(10, 0.5, 3), M.lamp, 0, RH - 0.3, z, g); mesh(new THREE.BoxGeometry(11, 0.3, 4), M.frame, 0, RH - 0.1, z, g); const p = new THREE.PointLight(0xffc98a, 380, 90, 2); p.position.set(0, RH - 3, z); g.add(p); }
     return g;
   }
   function plaque(ex) {
@@ -97,7 +113,7 @@ try {
     fade.classList.remove('done'); $('fadeTitle').textContent = ROOMS[i].name + ' · ' + ROOMS[i].years; $('fadeText').textContent = 'Setting up the exhibits…'; bar.style.width = '0';
     await new Promise((r) => setTimeout(r, 380));
     if (room) { scene.remove(room); room.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
-    exhibits = []; proxies = []; roomI = i; room = shell(i); scene.add(room);
+    exhibits = []; proxies = []; goal = null; marker.visible = false; roomI = i; room = shell(i); scene.add(room);
     const list = CATALOG.slice(ROOMS[i].from, ROOMS[i].to), now = clock.elapsedTime;
     for (let n = 0; n < list.length; n++) {
       const meta = list[n], mod = await MUSEUM.load('lib/exhibits/' + meta.id + '.js');
@@ -106,12 +122,19 @@ try {
       const side = n % 2 ? 1 : -1, z = FIRST - Math.floor(n / 2) * STEP, slot = new THREE.Group();
       const bb = new THREE.Box3().setFromObject(ex.group), sz = bb.getSize(new THREE.Vector3()), ct = bb.getCenter(new THREE.Vector3());
       const pw = Math.max(sz.x, 3.5) + 2.4, pd = Math.max(sz.z, 3.5) + 2.4;
-      mesh(new THREE.BoxGeometry(pw, PL, pd), M.plinth, 0, PL / 2, 0, slot, true);
+      mesh(new THREE.BoxGeometry(pw, PL - 0.8, pd), M.plinth, 0, (PL - 0.8) / 2 + 0.8, 0, slot, true);
+      mesh(new THREE.BoxGeometry(pw - 0.8, 0.8, pd - 0.8), M.frame, 0, 0.4, 0, slot);
+      mesh(new THREE.BoxGeometry(pw + 0.25, 0.22, pd + 0.25), M.frame, 0, PL - 0.11, 0, slot);
       mesh(new THREE.BoxGeometry(pw + 0.3, 0.3, pd + 0.3), new THREE.MeshBasicMaterial({ color: ROOMS[i].accent, toneMapped: false }), 0, 0.15, 0, slot).receiveShadow = false;
       ex.group.position.set(-ct.x, PL - bb.min.y, -ct.z); slot.add(ex.group);
       const pq = plaque(meta); pq.position.set(0, PL - 1.3, pd / 2 + 0.03); slot.add(pq);
       const hit = new THREE.Mesh(new THREE.BoxGeometry(pw, PL + sz.y + 0.6, pd), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = (PL + sz.y) / 2; hit.userData.n = n; slot.add(hit); proxies.push(hit);
       slot.position.set(side * SIDE, 0, z); slot.rotation.y = -side * Math.PI / 2; room.add(slot);
+      const ch = RH - PL - 1.2, cone = new THREE.Mesh(new THREE.ConeGeometry(Math.max(pw, pd) * 0.75, ch, 28, 1, true), coneM); cone.position.set(side * SIDE, PL + ch / 2, z); room.add(cone);
+      mesh(new THREE.CylinderGeometry(0.9, 1.1, 1.3, 16), M.frame, side * SIDE, RH - 0.65, z, room); mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.1, 16), M.lamp, side * SIDE, RH - 1.32, z, room);
+      loader.load('img/thumbs/' + meta.id + '.jpg', (tx) => { if (roomI !== i) return; tx.colorSpace = THREE.SRGBColorSpace; const iw = tx.image.width || 4, ih = tx.image.height || 3, fw = 9.5, fh = fw * ih / iw;
+        const fr = new THREE.Mesh(new THREE.BoxGeometry(fw + 0.9, fh + 0.9, 0.3), M.frame), pic = new THREE.Mesh(new THREE.PlaneGeometry(fw, fh), new THREE.MeshStandardMaterial({ map: tx, roughness: 0.7, envMapIntensity: 0.2 }));
+        fr.position.set(side * (RW / 2 - 0.2), 13.2, z); fr.rotation.y = -side * Math.PI / 2; pic.position.set(side * (RW / 2 - 0.38), 13.2, z); pic.rotation.y = -side * Math.PI / 2; room.add(fr, pic); }, undefined, () => {});
       const pool = new THREE.Mesh(new THREE.PlaneGeometry(22, 26), M.pool); pool.position.set(side * (RW / 2 - 0.15), 13, z); pool.rotation.y = -side * Math.PI / 2; room.add(pool);
       ex.powered = true; if (ex.onPower) ex.onPower(true); for (const s of ex.screens) s.setPower(true, now);
       exhibits.push({ ex, meta, slot });
@@ -142,9 +165,15 @@ try {
     if (h) { const m = exhibits[h.userData.n].meta; tip.innerHTML = ''; const b = document.createElement('b'); b.textContent = m.year; tip.append(b, ' ' + m.name); const i = document.createElement('i'); i.textContent = 'Click to open in full quality'; tip.append(i); tip.style.display = 'block'; tip.style.left = e.clientX + 'px'; tip.style.top = e.clientY + 'px'; canvas.style.cursor = 'pointer'; }
     else { tip.style.display = 'none'; canvas.style.cursor = 'grab'; }
   });
-  canvas.addEventListener('pointerup', (e) => { const was = drag; drag = null; canvas.style.cursor = 'grab'; if (!was || moved > 6 || busy) return; const h = pick(e); if (h) open(h.userData.n); });
+  canvas.addEventListener('pointerup', (e) => { const was = drag; drag = null; canvas.style.cursor = 'grab'; if (!was || moved > 6 || busy) return; const h = pick(e); if (h) return open(h.userData.n);
+    // no exhibit under the pointer: walk to the clicked spot, or through a clicked door
+    const d = ray.intersectObjects(doors, false)[0];
+    if (d) goal = { x: 0, z: d.object.userData.dir > 0 ? -RL - 4 : 4 };
+    else { const pt = ray.ray.intersectPlane(floorPlane, new THREE.Vector3()); if (!pt || pt.z > 2 || pt.z < -RL - 2) return; goal = { x: Math.max(-12.5, Math.min(12.5, pt.x)), z: Math.max(-RL + 5, Math.min(-5, pt.z)) }; }
+    marker.position.set(goal.x, 0.08, Math.max(-RL + 2, Math.min(-2, goal.z))); marker.visible = true;
+  });
   canvas.addEventListener('pointercancel', () => { drag = null; });
-  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   function pick(e) { ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera); const h = ray.intersectObjects(proxies, false)[0]; return h && h.distance < 70 ? h.object : null; }
   function open(n) {
     try { sessionStorage.setItem('museum.rooms', JSON.stringify({ room: roomI, x: pos.x, z: pos.y, yaw })); } catch (e) {}
@@ -160,7 +189,11 @@ try {
       const turn = (keys.r ? 1 : 0) - (keys.l ? 1 : 0); yaw += turn * 1.9 * dt;
       let fwd = (keys.f ? 1 : 0) - (keys.b ? 1 : 0), strafe = (keys.sr ? 1 : 0) - (keys.sl ? 1 : 0);
       if (wheel) { const w = Math.max(-240, Math.min(240, wheel)); fwd -= w / 120 * 2.2; wheel = 0; }
-      const sp = 24 * dt, dx = Math.sin(yaw) * fwd * sp + Math.cos(yaw) * strafe * sp, dz = -Math.cos(yaw) * fwd * sp + Math.sin(yaw) * strafe * sp;
+      const sp = 24 * dt; let dx = Math.sin(yaw) * fwd * sp + Math.cos(yaw) * strafe * sp, dz = -Math.cos(yaw) * fwd * sp + Math.sin(yaw) * strafe * sp;
+      if (goal) { if (fwd || strafe || turn) { goal = null; marker.visible = false; } else { const gx = goal.x - pos.x, gz = goal.z - pos.y, gd = Math.hypot(gx, gz);
+        if (gd < 0.8) { goal = null; marker.visible = false; } else { const st = Math.min(gd, 26 * dt); dx = gx / gd * st; dz = gz / gd * st; let dy = Math.atan2(gx, -gz) - yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); yaw += dy * Math.min(1, dt * 4); pitch += (-0.06 - pitch) * Math.min(1, dt * 2); } } }
+      for (const t of anim) t.offset.y -= dt * 0.35;
+      marker.scale.setScalar(1 + Math.sin(now * 6) * 0.12);
       if (dx || dz) walkT += dt;
       pos.x = Math.max(-12.5, Math.min(12.5, pos.x + dx)); pos.y += dz;
       const inDoor = Math.abs(pos.x) < DOOR_W / 2 - 1.5;

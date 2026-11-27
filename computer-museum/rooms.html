@@ -10,7 +10,10 @@
 :root{--ink:#261b16;--paper:#e9d1b2;--gold:#f7a918;--green:#52ae32;--red:#e84e19}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#120b08;color:var(--paper);font-family:PixelMono,ui-monospace,monospace;overflow:hidden}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;filter:saturate(1.08) contrast(1.03)}
+.map{right:18px;top:76px;width:128px;height:208px;border:2px solid var(--paper);box-shadow:4px 4px 0 rgba(0,0,0,.6);cursor:pointer;image-rendering:pixelated}
+@media (max-width:700px){.map{width:86px;height:140px;top:70px;right:12px}}
+.vig{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,transparent 52%,rgba(10,5,3,.55) 100%)}
 a{color:inherit}
 .hud{position:fixed;z-index:2;pointer-events:none}
 .hud > *{pointer-events:auto}
@@ -41,11 +44,13 @@ a{color:inherit}
 </head>
 <body>
 <canvas id="scene" tabindex="0" aria-label="3D museum room. Use the arrow keys or W A S D to walk."></canvas>
+<div class="vig" aria-hidden="true"></div>
 <div class="hud top">
   <a class="btn" href="../index.html#door">← Street</a>
   <div class="title"><b id="roomName">Room 1</b><span id="roomYears"></span></div>
   <a class="btn sp" href="index.html">All 29 exhibits</a>
 </div>
+<canvas class="hud map" id="map" width="128" height="208" role="img" aria-label="Map of this room. Click it to walk to a spot."></canvas>
 <div class="hud hint" id="hint">Click the floor or a door to walk there<br>W A S D or arrows also work · drag to look<br>Click an exhibit to open it in full quality</div>
 <div class="hud dots" id="dots" role="group" aria-label="Rooms"></div>
 <div class="hud pad" id="pad" aria-label="Walk">

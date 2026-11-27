@@ -96,7 +96,7 @@
   /* The door: an animated pixel street. People queue, walk into the light, and new ones join. Clicking opens the 3D museum. */
   function initDoor() {
     var ex = document.getElementById('exhibits'); if (!ex || document.getElementById('door')) return;
-    var W = 384, H = 160, GY = 142, DX = 280, SLOT = 21, FIRST = 240;
+    var W = 384, BH = 160, H = BH, EX = 0, GY = 142, DX = 280, SLOT = 21, FIRST = 240;
     var sec = mk('section', 'door'); sec.id = 'door'; sec.setAttribute('aria-label', 'Entrance to the 3D museum');
     var a = mk('a', 'door__scene'); a.href = './computer-museum/rooms.html'; a.setAttribute('aria-label', 'Enter the 3D museum');
     var cv = mk('canvas'); cv.width = W; cv.height = H; cv.setAttribute('aria-hidden', 'true');
@@ -104,7 +104,7 @@
     var say = mk('span', 'door__say'); say.setAttribute('role', 'status');
     a.appendChild(cv); a.appendChild(sign); a.appendChild(mk('span', 'door__tip', 'Enter the museum →')); a.appendChild(say); a.appendChild(mk('span', 'door__hint', 'Click anyone in the queue')); sec.appendChild(a);
     ex.insertAdjacentElement('afterend', sec);
-    var c = cv.getContext('2d'), hot = false;
+    var c = cv.getContext('2d'), hot = false, hotK = 0;
     a.addEventListener('pointerenter', function () { hot = true; }); a.addEventListener('pointerleave', function () { hot = false; });
     a.addEventListener('focus', function () { hot = true; }); a.addEventListener('blur', function () { hot = false; });
     function r(x, y, w, h, col) { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), w, h); }
@@ -154,10 +154,15 @@
     var stars = []; for (var n = 0; n < 46; n++) stars.push([(n * 97) % W, (n * 53) % 58, n % 5]);
     var sky = ['#1c1422', '#241732', '#3a1f3d', '#5c2742', '#8a3140', '#c0492f', '#e9792b', '#f7b23a'];
     function scene(t) {
-      var i, x, y, flick = 0.5 + 0.5 * Math.sin(t / 420), glow = 0.22 + 0.06 * flick + (hot ? 0.18 : 0);
-      for (i = 0; i < sky.length; i++) r(0, i * 13, W, 14, sky[i]);
-      for (i = 0; i < stars.length; i++) if ((Math.floor(t / 600) + stars[i][2]) % 5) r(stars[i][0], stars[i][1], 1, 1, '#f3e7c8');
+      var i, x, y; hotK += ((hot ? 1 : 0) - hotK) * 0.12; var glow = 0.25 + 0.15 * hotK, bh = (104 + EX) / 8; /* steady light: it only brightens, smoothly, under the pointer */
+      for (i = 0; i < sky.length; i++) r(0, i * bh, W, Math.ceil(bh) + 1, sky[i]);
+      for (i = 0; i < stars.length; i++) r(stars[i][0], stars[i][1] * (1 + EX / 60), 1, 1, '#f3e7c8');
       r(40, 18, 14, 14, '#f3e7c8'); r(38, 20, 18, 10, '#f3e7c8'); r(44, 22, 3, 3, '#d9caa2'); r(49, 27, 2, 2, '#d9caa2');
+      /* the upper floors of the museum, as tall as the window needs */
+      if (EX > 0) { r(200, 10, 184, EX + 2, '#3a2820'); r(198, 8, 186, 4, '#6b4c3b'); r(198, 12, 186, 1, '#261b16');
+        for (y = 16; y < EX + 10; y += 6) { r(200, y + 5, 184, 1, 'rgba(0,0,0,.22)'); for (x = 200 + ((y / 6 | 0) % 2 ? 0 : 6); x < W; x += 12) r(x, y, 1, 5, 'rgba(0,0,0,.22)'); }
+        if (EX >= 46) for (x = 214; x < 370; x += 40) { var wy = 12 + Math.round((EX - 30) / 2); r(x - 2, wy - 2, 26, 30, '#e9d1b2'); r(x, wy, 22, 26, (x / 40 | 0) % 2 ? '#f7c96a' : '#10212a'); r(x + 10, wy, 2, 26, '#e9d1b2'); r(x, wy + 12, 22, 2, '#e9d1b2'); r(x - 2, wy + 28, 26, 2, '#b89f80'); } }
+      c.save(); c.translate(0, EX);
       /* skyline */
       var sk = [[0, 30, 46], [28, 22, 62], [48, 34, 40], [80, 26, 54], [104, 40, 36], [142, 30, 58], [170, 30, 44]];
       for (i = 0; i < sk.length; i++) { r(sk[i][0], 104 - sk[i][2], sk[i][1], sk[i][2] + 4, '#160f1a'); for (y = 108 - sk[i][2]; y < 100; y += 6) for (x = sk[i][0] + 3; x < sk[i][0] + sk[i][1] - 3; x += 5) if ((x * 7 + y * 3 + i) % 4 === 0) r(x, y, 2, 2, (x + y) % 3 ? '#f7b23a' : '#8fe06a'); }
@@ -170,16 +175,16 @@
       for (y = 21; y < 128; y += 6) r(200, y, 184, 1, 'rgba(0,0,0,.22)');
       /* windows with glowing screens */
       [[210, 72], [340, 72]].forEach(function (w, n) { r(w[0] - 2, w[1] - 2, 32, 34, '#e9d1b2'); r(w[0], w[1], 28, 30, '#10212a'); r(w[0] + 13, w[1], 2, 30, '#e9d1b2'); r(w[0], w[1] + 14, 28, 2, '#e9d1b2');
-        r(w[0] + 4, w[1] + 18, 8, 7, '#d9cdb0'); r(w[0] + 5, w[1] + 19, 6, 4, (Math.floor(t / 300) + n) % 4 ? '#52ae32' : '#8fe06a'); r(w[0] + 17, w[1] + 4, 7, 6, '#d9cdb0'); r(w[0] + 18, w[1] + 5, 5, 3, (Math.floor(t / 500) + n) % 3 ? '#3f6fd1' : '#9ad0ff'); r(w[0] - 2, w[1] + 32, 32, 2, '#b89f80'); });
+        r(w[0] + 4, w[1] + 18, 8, 7, '#d9cdb0'); r(w[0] + 5, w[1] + 19, 6, 4, '#52ae32'); r(w[0] + 17, w[1] + 4, 7, 6, '#d9cdb0'); r(w[0] + 18, w[1] + 5, 5, 3, (Math.floor(t / 500) + n) % 3 ? '#3f6fd1' : '#9ad0ff'); r(w[0] - 2, w[1] + 32, 32, 2, '#b89f80'); });
       /* sign board with running bulbs */
       r(230, 20, 100, 30, '#140d0b'); r(230, 20, 100, 1, '#f7a918'); r(230, 49, 100, 1, '#f7a918'); r(230, 20, 1, 30, '#f7a918'); r(329, 20, 1, 30, '#f7a918');
-      var b = 0; for (x = 233; x < 328; x += 5) { r(x, 22, 2, 2, (b + step) % 3 ? '#7a5a1a' : '#ffe9a0'); r(x, 46, 2, 2, (b + step + 1) % 3 ? '#7a5a1a' : '#ffe9a0'); b++; }
+      for (x = 233; x < 328; x += 5) { r(x, 22, 2, 2, '#ffe9a0'); r(x, 46, 2, 2, '#ffe9a0'); }
       r(278, 50, 4, 8, '#140d0b');
       /* halo, door frame, doorway */
       c.globalAlpha = glow; r(246, 54, 68, 78, '#ffd36b'); c.globalAlpha = glow * 1.2; r(252, 60, 56, 70, '#ffe08a'); c.globalAlpha = 1;
       r(258, 64, 44, 66, '#e9d1b2'); r(256, 62, 48, 3, '#b89f80');
       var cols = ['#f7a918', '#f9bd3c', '#fbd062', '#fde38e', '#fff3c0', '#fff8dc'];
-      for (x = 0; x < 36; x++) { var d = Math.abs(x - 17.5) / 18; r(262 + x, 68, 1, 62, cols[Math.min(5, Math.floor((1 - d) * 6 + (hot ? 1 : 0)))]); }
+      for (x = 0; x < 36; x++) { var d = Math.abs(x - 17.5) / 18; r(262 + x, 68, 1, 62, cols[Math.min(5, Math.floor((1 - d) * 6 + (hotK > 0.5 ? 1 : 0)))]); }
       r(268, 104, 8, 6, 'rgba(120,70,10,.35)'); r(270, 110, 4, 20, 'rgba(120,70,10,.3)'); r(284, 98, 9, 8, 'rgba(120,70,10,.3)'); r(286, 106, 5, 24, 'rgba(120,70,10,.25)');
       /* open door leaf */
       for (i = 0; i < 12; i++) r(298 + i, 68 + Math.floor(i / 3), 1, 62 + Math.floor(i / 4), i % 4 === 3 ? '#4f3019' : '#6b4426'); r(306, 100, 2, 3, '#f7a918');
@@ -190,6 +195,7 @@
       r(250, 122, 2, 10, '#f7a918'); r(249, 120, 4, 2, '#ffe9a0'); r(310, 122, 2, 10, '#f7a918'); r(309, 120, 4, 2, '#ffe9a0');
       /* people, back to front */
       for (i = queue.length - 1; i >= 0; i--) person(queue[i], t);
+      c.restore();
     }
     function tick(t) {
       var dt = Math.min(200, t - lastT); lastT = t; step = Math.floor(t / 240);
@@ -197,7 +203,7 @@
       if (nextMove <= 0 && queue.length) { nextMove = 3400; var f = queue[0]; if (!f.leaving) { f.leaving = true; f.tx = DX + 2; for (var i = 1; i < queue.length; i++) queue[i].tx += SLOT; spawn(-14, FIRST - (queue.length - 1) * SLOT); } }
       for (var j = queue.length - 1; j >= 0; j--) { var p = queue[j], d = p.tx - p.x, v = 26 * dt / 1000; p.x += Math.abs(d) <= v ? d : (d > 0 ? v : -v);
         if (p.hop > 0) p.hop -= dt;
-        if (p.flash > 0) p.flash -= dt; else if (p.s.item === 'camera' && !p.leaving && Math.random() < 0.004) p.flash = 140;
+        if (p.flash > 0) p.flash -= dt;
         if (p.leaving && p.x > DX - 14) p.a = Math.max(0, (DX + 2 - p.x) / 16); if (p.leaving && p.x >= DX + 1.5) queue.splice(j, 1); }
       if (talker) { if (queue.indexOf(talker) < 0 || t > talkEnd) { talker = null; say.style.display = 'none'; } else { say.style.left = (talker.x / W * 100) + '%'; } }
       scene(t);
@@ -205,17 +211,29 @@
     /* click a person: they hop and say their line; click anywhere else to go in */
     var talker = null, talkEnd = 0;
     a.addEventListener('click', function (e) {
-      var rc = cv.getBoundingClientRect(), cx = (e.clientX - rc.left) / rc.width * W, cy = (e.clientY - rc.top) / rc.height * H, best = null, bd = 9;
+      var rc = cv.getBoundingClientRect(), cx = (e.clientX - rc.left) / rc.width * W, cy = (e.clientY - rc.top) / rc.height * H - EX, best = null, bd = 9;
       for (var i = 0; i < queue.length; i++) { var d = Math.abs(queue[i].x - cx); if (d < bd && cy > GY - 36 && cy < GY + 4 && !queue[i].leaving) { bd = d; best = queue[i]; } }
       if (!best) return;
       e.preventDefault(); best.hop = 450; if (best.s.item === 'camera') best.flash = 160;
-      talker = best; talkEnd = performance.now() + 3200; say.textContent = best.s.line; say.style.left = (best.x / W * 100) + '%'; say.style.top = ((GY - (best.s.item === 'surf' ? 36 : 28)) / H * 100) + '%'; say.style.display = 'block';
+      talker = best; talkEnd = performance.now() + 3200; say.textContent = best.s.line; say.style.left = (best.x / W * 100) + '%'; say.style.top = ((GY + EX - (best.s.item === 'surf' ? 36 : 28)) / H * 100) + '%'; say.style.display = 'block';
       if (reduce) setTimeout(function () { say.style.display = 'none'; talker = null; }, 3200);
     });
     var on = false, timer = null;
     function run() { if (timer || reduce) return; timer = setInterval(function () { if (on && !document.hidden) tick(performance.now()); }, 66); }
     if (window.IntersectionObserver) new IntersectionObserver(function (en) { on = en[0].isIntersecting; }, { rootMargin: '200px' }).observe(sec); else on = true;
-    lastT = performance.now(); scene(lastT); run();
+    /* the section fills the window: the canvas gets as many extra rows of sky and building as the window is tall,
+       and on narrow screens the scene is cropped around the door */
+    var tipEl = a.querySelector('.door__tip'), hintEl = a.querySelector('.door__hint');
+    function layout() {
+      var vw = sec.clientWidth || innerWidth, vh = innerHeight;
+      H = clamp(Math.round(W * vh / vw), BH, 260); EX = H - BH; if (cv.height !== H) cv.height = H;
+      var ww = Math.max(vw, vh * W / H), tx = clamp(0.6 * vw - 0.729 * ww, vw - ww, 0);
+      sec.style.height = Math.min(vh, ww * H / W) + 'px'; a.style.width = ww + 'px'; a.style.transform = 'translateX(' + tx + 'px)';
+      sign.style.top = ((26.4 + EX) / H * 100) + '%'; tipEl.style.top = ((56.8 + EX) / H * 100) + '%'; hintEl.style.left = (16 - tx) + 'px';
+      scene(performance.now());
+    }
+    addEventListener('resize', function () { layout(); window.dispatchEvent(new Event('museum:layout')); });
+    lastT = performance.now(); layout(); run();
   }
 
   /* Screensaver: a minute without input and the title starts bouncing around a black screen. */

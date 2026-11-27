@@ -47,7 +47,7 @@ function fillPanel(i) {
   $('pSpecs').innerHTML = ex.specs.map(s => `<li>${s}</li>`).join('');
   $('pPhoto').src = ex.photo;
   $('pPhoto').alt = `${ex.name} — photo from the Sigma Software museum`;
-  $('hint').innerHTML = parts?.hint || DEFAULT_HINT;
+  $('hint').innerHTML = (parts?.hint || DEFAULT_HINT).replace('back to the collection', fromRooms ? 'back to the museum' : 'back to the collection');
   $('pKeys').innerHTML = (parts?.keys || []).map(([k, v]) => `<kbd>${k}</kbd><span>${v}</span>`).join('');
   $('now').innerHTML = `<b>${ex.year}</b><span>${ex.name}</span>`;
   $('counter').textContent = `${String(i + 1).padStart(2, '0')} / ${String(CATALOG.length).padStart(2, '0')}`;
@@ -93,7 +93,10 @@ function leaveRoom() {
   document.title = 'Computer Museum — Collection';
 }
 // Back: return to the grid the way we came (browser history if we came from the grid)
+// opened from the walk-through rooms (rooms.js saves its position before leaving): Back returns there, not to the grid
+const fromRooms = (() => { try { return !!sessionStorage.getItem('museum.rooms'); } catch { return false; } })();
 function back() {
+  if (fromRooms) { location.href = 'rooms.html'; return; }
   if (fromGrid) history.back();
   else { history.replaceState(null, '', location.pathname + location.search); route(); }
 }
@@ -106,6 +109,7 @@ function route() {
 addEventListener('hashchange', () => { fromGrid = location.hash.length > 1; route(); });
 
 $('back').onclick = back;
+if (fromRooms) $('back').textContent = '← MUSEUM';
 $('prev').onclick = () => switchTo(current - 1);
 $('next').onclick = () => switchTo(current + 1);
 $('powerBtn').onclick = () => { room?.togglePower(); syncPowerBtn(); };

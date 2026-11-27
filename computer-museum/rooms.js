@@ -53,7 +53,7 @@ try {
     frame: new THREE.MeshStandardMaterial({ color: 0x1a110c, roughness: 0.6 }),
     dark: new THREE.MeshBasicMaterial({ color: 0x050302 }),
   };
-  const mesh = (geo, mat, x, y, z, parent, shadow) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (shadow) m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; };
+  const mesh = (geo, mat, x, y, z, parent, shadow) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (mat.blending === THREE.AdditiveBlending) m.renderOrder = 5; if (shadow) m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; };
   const sign = (text, color, w, h, size, font) => { const t = tex(512, Math.round(512 * h / w), (g, W, H) => { g.clearRect(0, 0, W, H); g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${size}px ${font || 'PixelBold, monospace'}`; g.shadowColor = color; g.shadowBlur = 18; g.fillText(text, W / 2, H / 2); g.fillText(text, W / 2, H / 2); }); return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false, depthWrite: false })); };
 
   /* ---------- lights ---------- */
@@ -62,7 +62,7 @@ try {
   let mirror = null;
   try { mirror = new Reflector(new THREE.PlaneGeometry(RW, RL), { clipBias: 0.003, textureWidth: Math.round(innerWidth * Math.min(devicePixelRatio, Q.dpr) * 0.5), textureHeight: Math.round(innerHeight * Math.min(devicePixelRatio, Q.dpr) * 0.5), color: 0x6a584c }); mirror.rotation.x = -Math.PI / 2; mirror.position.set(0, 0, -RL / 2); scene.add(mirror); } catch (e) { mirror = null; }
   const glowSpriteT = tex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
-  const halo = (parent, color, size, x, y, z, opacity) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowSpriteT, color, transparent: true, opacity: opacity || 0.5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); sp.scale.set(size, size, 1); sp.position.set(x, y, z); parent.add(sp); return sp; };
+  const halo = (parent, color, size, x, y, z, opacity) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowSpriteT, color, transparent: true, opacity: opacity || 0.5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); sp.scale.set(size, size, 1); sp.position.set(x, y, z); sp.renderOrder = 6; parent.add(sp); return sp; };
   const key = new THREE.DirectionalLight(0xfff1e2, 1.5); key.position.set(18, 60, -RL / 2 + 30); key.target.position.set(0, 0, -RL / 2);
   key.castShadow = true; key.shadow.mapSize.set(Q.shadowMap * 2, Q.shadowMap * 2); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.04;
   Object.assign(key.shadow.camera, { left: -62, right: 62, top: 62, bottom: -62, near: 5, far: 150 }); scene.add(key, key.target);
@@ -80,7 +80,7 @@ try {
   function portal(color) { const t = tex(8, 64, (g) => { const c = new THREE.Color(color); for (let y = 0; y < 64; y++) { const k = 0.35 + 0.65 * Math.pow(Math.abs(Math.sin(y / 64 * Math.PI * 2)), 2); g.fillStyle = `rgb(${c.r * 255 * k | 0},${c.g * 255 * k | 0},${c.b * 255 * k | 0})`; g.fillRect(0, y, 8, 1); } }, { repeat: [1, 2] }); anim.push(t); return new THREE.MeshBasicMaterial({ map: t, toneMapped: false }); }
   function shell(i) {
     const g = new THREE.Group(), r = ROOMS[i], zc = -RL / 2; anim.length = 0; doors = [];
-    mesh(new THREE.PlaneGeometry(RW, RL), mirror ? M.floor : Object.assign(M.floor, { transparent: false, opacity: 1 }), 0, 0.02, zc, g).rotation.x = -Math.PI / 2;
+    const fl = mesh(new THREE.PlaneGeometry(RW, RL), mirror ? M.floor : Object.assign(M.floor, { transparent: false, opacity: 1 }), 0, 0.02, zc, g); fl.rotation.x = -Math.PI / 2; fl.renderOrder = -10; // always before the light cones, glows and decals: otherwise they pop in and out as the camera moves
     mesh(new THREE.PlaneGeometry(9, RL - 8), new THREE.MeshStandardMaterial({ map: carpetT, roughness: 0.95, envMapIntensity: 0.1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 0, 0.06, zc, g).rotation.x = -Math.PI / 2;
     mesh(new THREE.PlaneGeometry(RW, RL), M.ceil, 0, RH, zc, g).rotation.x = Math.PI / 2;
     const neon = new THREE.MeshBasicMaterial({ color: r.accent, toneMapped: false });
@@ -104,7 +104,7 @@ try {
       for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(0.35, DOOR_H, 0.35), tube, s * (DOOR_W / 2 + 0.05), DOOR_H / 2, z + inn * 1.2, g).receiveShadow = false;
       const hole = new THREE.Mesh(new THREE.PlaneGeometry(DOOR_W, DOOR_H), to || !exit ? portal(col) : M.dark); hole.position.set(0, DOOR_H / 2, z - inn * 0.3); hole.rotation.y = face; hole.userData.dir = dir; g.add(hole);
       if (to || !exit) { doors.push(hole);
-        const spill = new THREE.Mesh(new THREE.PlaneGeometry(DOOR_W + 6, 22), new THREE.MeshBasicMaterial({ map: glowT, color: col, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 })); spill.rotation.x = -Math.PI / 2; spill.rotation.z = exit ? Math.PI : 0; spill.position.set(0, 0.1, z + inn * 11.5); g.add(spill);
+        const spill = new THREE.Mesh(new THREE.PlaneGeometry(DOOR_W + 6, 22), new THREE.MeshBasicMaterial({ map: glowT, color: col, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 })); spill.rotation.x = -Math.PI / 2; spill.rotation.z = exit ? Math.PI : 0; spill.position.set(0, 0.1, z + inn * 11.5); spill.renderOrder = 4; g.add(spill);
         halo(g, col, 26, 0, DOOR_H / 2 + 2, z + inn * 1.6, 0.35);
         const pl = new THREE.PointLight(col, 260, 55, 2); pl.position.set(0, 10, z + inn * 6); g.add(pl); }
       const label = exit ? (to ? `${to.years}  →` : 'THE END') : (to ? `←  ${to.years}` : '←  STREET');
@@ -151,12 +151,12 @@ try {
       const pq = plaque(meta); pq.position.set(0, PL - 1.3, pd / 2 + 0.03); slot.add(pq);
       const hit = new THREE.Mesh(new THREE.BoxGeometry(pw, PL + sz.y + 0.6, pd), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = (PL + sz.y) / 2; hit.userData.n = n; slot.add(hit); proxies.push(hit);
       slot.position.set(side * SIDE, 0, z); slot.rotation.y = -side * Math.PI / 2; room.add(slot);
-      const ch = RH - PL - 1.2, cone = new THREE.Mesh(new THREE.ConeGeometry(Math.max(pw, pd) * 0.75, ch, 28, 1, true), coneM); cone.position.set(side * SIDE, PL + ch / 2, z); room.add(cone);
+      const ch = RH - PL - 1.2, cone = new THREE.Mesh(new THREE.ConeGeometry(Math.max(pw, pd) * 0.75, ch, 28, 1, true), coneM); cone.position.set(side * SIDE, PL + ch / 2, z); cone.renderOrder = 5; room.add(cone);
       mesh(new THREE.CylinderGeometry(0.9, 1.1, 1.3, 16), M.frame, side * SIDE, RH - 0.65, z, room); mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.1, 16), M.lamp, side * SIDE, RH - 1.32, z, room);
       loader.load('img/thumbs/' + meta.id + '.jpg', (tx) => { if (roomI !== i) return; tx.colorSpace = THREE.SRGBColorSpace; const iw = tx.image.width || 4, ih = tx.image.height || 3, fw = 9.5, fh = fw * ih / iw;
         const fr = new THREE.Mesh(new THREE.BoxGeometry(fw + 0.9, fh + 0.9, 0.3), M.frame), pic = new THREE.Mesh(new THREE.PlaneGeometry(fw, fh), new THREE.MeshStandardMaterial({ map: tx, roughness: 0.7, envMapIntensity: 0.2 }));
         fr.position.set(side * (RW / 2 - 0.2), 13.2, z); fr.rotation.y = -side * Math.PI / 2; pic.position.set(side * (RW / 2 - 0.38), 13.2, z); pic.rotation.y = -side * Math.PI / 2; room.add(fr, pic); }, undefined, () => {});
-      const pool = new THREE.Mesh(new THREE.PlaneGeometry(22, 26), M.pool); pool.position.set(side * (RW / 2 - 0.15), 13, z); pool.rotation.y = -side * Math.PI / 2; room.add(pool);
+      const pool = new THREE.Mesh(new THREE.PlaneGeometry(22, 26), M.pool); pool.renderOrder = 4; pool.position.set(side * (RW / 2 - 0.15), 13, z); pool.rotation.y = -side * Math.PI / 2; room.add(pool);
       ex.powered = true; if (ex.onPower) ex.onPower(true); for (const s of ex.screens) s.setPower(true, now);
       exhibits.push({ ex, meta, slot });
       bar.style.width = ((n + 1) / list.length * 100) + '%';
@@ -232,8 +232,8 @@ try {
       const sp = 24 * dt; let dx = Math.sin(yaw) * fwd * sp + Math.cos(yaw) * strafe * sp, dz = -Math.cos(yaw) * fwd * sp + Math.sin(yaw) * strafe * sp;
       if (goal) { if (fwd || strafe || turn) { goal = null; marker.visible = false; } else { const gx = goal.x - pos.x, gz = goal.z - pos.y, gd = Math.hypot(gx, gz);
         if (gd < 0.8) { goal = null; marker.visible = false; } else { const st = Math.min(gd, 26 * dt); dx = gx / gd * st; dz = gz / gd * st; let dy = Math.atan2(gx, -gz) - yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); yaw += dy * Math.min(1, dt * 4); pitch += (-0.06 - pitch) * Math.min(1, dt * 2); } } }
-      for (const t of anim) t.offset.y -= dt * 0.35;
-      marker.scale.setScalar(1 + Math.sin(now * 6) * 0.12);
+      /* door portals stay still: the moving stripes read as a blinking light */
+
       if (dx || dz) walkT += dt;
       pos.x = Math.max(-12.5, Math.min(12.5, pos.x + dx)); pos.y += dz;
       const inDoor = Math.abs(pos.x) < DOOR_W / 2 - 1.5;

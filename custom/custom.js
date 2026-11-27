@@ -154,7 +154,7 @@
     var stars = []; for (var n = 0; n < 46; n++) stars.push([(n * 97) % W, (n * 53) % 58, n % 5]);
     var sky = ['#1c1422', '#241732', '#3a1f3d', '#5c2742', '#8a3140', '#c0492f', '#e9792b', '#f7b23a'];
     function scene(t) {
-      var i, x, y; hotK += ((hot ? 1 : 0) - hotK) * 0.12; var glow = 0.25 + 0.15 * hotK, bh = (104 + EX) / 8; /* steady light: it only brightens, smoothly, under the pointer */
+      var i, x, y; hotK = 0; var glow = 0.3, bh = (104 + EX) / 8; /* steady light: it only brightens, smoothly, under the pointer */
       for (i = 0; i < sky.length; i++) r(0, i * bh, W, Math.ceil(bh) + 1, sky[i]);
       for (i = 0; i < stars.length; i++) r(stars[i][0], stars[i][1] * (1 + EX / 60), 1, 1, '#f3e7c8');
       r(40, 18, 14, 14, '#f3e7c8'); r(38, 20, 18, 10, '#f3e7c8'); r(44, 22, 3, 3, '#d9caa2'); r(49, 27, 2, 2, '#d9caa2');

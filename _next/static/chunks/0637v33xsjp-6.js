@@ -11,56 +11,43 @@
     for (var i = 0; i < uls.length; i++) {
       var ul = uls[i]; if (ul.querySelector('.menu-item--3d')) continue;
       var li = document.createElement('li'); li.className = 'menu-item menu-item--3d';
-      var a = document.createElement('a'); a.href = './computer-museum/index.html'; a.textContent = '3D Museum';
+      var a = document.createElement('a'); a.href = './computer-museum/rooms.html'; a.textContent = '3D Museum';
       li.appendChild(a); ul.insertBefore(li, ul.children[1] || null);
     }
   }
 
-  /* Jump into the screen: the hero computer's screen grows to fill the window, then opens onto the exhibits. */
-  function initJump() {
-    var hero = document.getElementById('hero'), ex = document.getElementById('exhibits');
-    var img = hero && hero.querySelector('.hero__content-media img[data-nimg]');
-    if (!hero || !ex || !img) return;
-    var off = matchMedia('(prefers-reduced-motion:reduce)');
-    var el = document.createElement('div'); el.id = 'jump'; el.setAttribute('aria-hidden', 'true');
-    var pre = document.createElement('pre'); el.appendChild(pre); document.body.appendChild(el);
-    var TEXT = 'C:\\MUSEUM> RUN EXHIBITS.EXE\n\nLOADING 29 EXHIBITS   1987 - 2006\n', last = '';
-    /* the screen inside images/computer.svg (880 x 652) */
-    var SX = 172 / 880, SY = 102 / 652, SW = 362 / 880, SH = 382 / 652, queued = false;
+  /* Hero: the flat illustration is replaced by a 3D computer (an iframe so the 3D code keeps its own folder).
+     Scrolling turns it to face you, flies into its screen, and comes out at the museum door. */
+  function initHero() {
+    var hero = document.getElementById('hero'), door = document.getElementById('door'); if (!hero || !door) return;
+    var links = document.querySelectorAll('a[href="#exhibits"]'); for (var i = 0; i < links.length; i++) links[i].setAttribute('href', '#door');
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    var root = document.documentElement, fr = document.createElement('iframe');
+    fr.id = 'hero3d'; fr.src = './computer-museum/hero.html'; fr.setAttribute('aria-hidden', 'true'); fr.tabIndex = -1; fr.title = '3D computer';
+    document.body.appendChild(fr); root.classList.add('hero3d-on');
+    var el = document.createElement('div'); el.id = 'jump'; el.setAttribute('aria-hidden', 'true'); var pre = document.createElement('pre'); el.appendChild(pre); document.body.appendChild(el);
+    var TEXT = 'C:\\MUSEUM> RUN OLDBUTGOLD.EXE\n\nLOADING 29 EXHIBITS   1987 - 2006\n', last = '', ready = false, queued = false, shown = true;
+    addEventListener('message', function (e) {
+      if (e.source !== fr.contentWindow || !e.data) return;
+      if (e.data.museumHeroReady) { ready = true; fr.classList.add('on'); queue(); }
+      if (e.data.museumHeroFail) { ready = false; fr.remove(); root.classList.remove('hero3d-on'); window.dispatchEvent(new Event('resize')); }
+    });
     function draw() {
       queued = false;
-      if (off.matches) return;
-      var vw = innerWidth, vh = innerHeight, hr = hero.getBoundingClientRect(), er = ex.getBoundingClientRect();
-      var total = (er.top - hr.bottom) + vh, p = total > 0 ? (vh - hr.bottom) / total : 0;
-      if (p <= 0 || p >= 1.25) { if (el.style.opacity !== '0') { el.style.opacity = '0'; img.style.transform = ''; } return; }
-      var g = clamp(p / 0.45, 0, 1); g = g * g * (3 - 2 * g);
-      /* the computer itself moves towards you while its screen opens */
-      img.style.transformOrigin = '40.1% 44.9%'; img.style.transform = g > 0 ? 'scale(' + (1 + g * 1.6) + ')' : '';
-      var ir = img.getBoundingClientRect();
-      var x = ir.left + ir.width * SX, y = ir.top + ir.height * SY, w = ir.width * SW, h = ir.height * SH;
-      /* on narrow layouts the computer has already scrolled away: open from the middle of the window instead */
-      if (y + h < 0 || y > vh || x + w < 0 || x > vw) { w = Math.min(vw * 0.5, 320); h = w * 0.8; x = (vw - w) / 2; y = (vh - h) / 2; }
-      x += (0 - x) * g; y += (0 - y) * g; w += (vw - w) * g; h += (vh - h) * g;
-      el.style.transform = 'translate(' + x + 'px,' + y + 'px)'; el.style.width = w + 'px'; el.style.height = h + 'px';
-      el.style.borderRadius = (26 * (1 - g)) + 'px';
-      el.style.opacity = String(clamp(p / 0.05, 0, 1) * (1 - clamp((p - 0.9) / 0.3, 0, 1)));
-      var t = clamp((p - 0.38) / 0.32, 0, 1), bars = Math.round(clamp((p - 0.55) / 0.3, 0, 1) * 24);
-      var s = g < 0.9 ? '' : TEXT.slice(0, Math.round(TEXT.length * t)) + (t >= 1 ? '\n' + new Array(bars + 1).join('\u2588') + new Array(25 - bars).join('\u2591') : '_');
+      var end = door.getBoundingClientRect().top + scrollY, p = end > 0 ? scrollY / end : 0, active = p < 1.1;
+      if (active !== shown) { shown = active; fr.style.visibility = active ? 'visible' : 'hidden'; }
+      if (ready && fr.contentWindow) fr.contentWindow.postMessage({ museumHero: p, active: active }, '*');
+      var o = clamp((p - 0.78) / 0.06, 0, 1) * (1 - clamp((p - 0.92) / 0.08, 0, 1));
+      el.style.opacity = String(o);
+      var t = clamp((p - 0.8) / 0.07, 0, 1), bars = Math.round(clamp((p - 0.87) / 0.05, 0, 1) * 24);
+      var s = o <= 0 ? '' : TEXT.slice(0, Math.round(TEXT.length * t)) + (t >= 1 ? '\n' + new Array(bars + 1).join('\u2588') + new Array(25 - bars).join('\u2591') : '_');
       if (s !== last) { pre.textContent = s; last = s; }
     }
     function queue() { if (!queued) { queued = true; requestAnimationFrame(draw); } }
     addEventListener('scroll', queue, { passive: true }); addEventListener('resize', queue); queue();
-    /* the play button on the screen now jumps in instead of opening the video */
-    window.addEventListener('click', function (e) {
-      if (off.matches || !e.target.closest || !e.target.closest('.hero__play-button .play-button')) return;
-      e.preventDefault(); e.stopImmediatePropagation();
-      var link = document.querySelector('a.scroll[href="#exhibits"]');
-      if (link) link.click(); else ex.scrollIntoView({ behavior: 'smooth' });
-    }, true);
     /* the taller hero moves everything below it: let the page's scroll effects re-measure */
     setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 400);
   }
-
 
   function mk(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   var reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -111,10 +98,11 @@
     var ex = document.getElementById('exhibits'); if (!ex || document.getElementById('door')) return;
     var W = 384, H = 160, GY = 142, DX = 280, SLOT = 21, FIRST = 240;
     var sec = mk('section', 'door'); sec.id = 'door'; sec.setAttribute('aria-label', 'Entrance to the 3D museum');
-    var a = mk('a', 'door__scene'); a.href = './computer-museum/index.html'; a.setAttribute('aria-label', 'Enter the 3D museum');
+    var a = mk('a', 'door__scene'); a.href = './computer-museum/rooms.html'; a.setAttribute('aria-label', 'Enter the 3D museum');
     var cv = mk('canvas'); cv.width = W; cv.height = H; cv.setAttribute('aria-hidden', 'true');
     var sign = mk('span', 'door__sign'); sign.appendChild(mk('b', null, 'Old but Gold')); sign.appendChild(mk('i', null, '3D MUSEUM · OPEN'));
-    a.appendChild(cv); a.appendChild(sign); a.appendChild(mk('span', 'door__tip', 'Enter the museum →')); sec.appendChild(a);
+    var say = mk('span', 'door__say'); say.setAttribute('role', 'status');
+    a.appendChild(cv); a.appendChild(sign); a.appendChild(mk('span', 'door__tip', 'Enter the museum →')); a.appendChild(say); a.appendChild(mk('span', 'door__hint', 'Click anyone in the queue')); sec.appendChild(a);
     ex.insertAdjacentElement('afterend', sec);
     var c = cv.getContext('2d'), hot = false;
     a.addEventListener('pointerenter', function () { hot = true; }); a.addEventListener('pointerleave', function () { hot = false; });
@@ -122,19 +110,19 @@
     function r(x, y, w, h, col) { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), w, h); }
     /* who is in the queue */
     var CAST = [
-      { skin: '#e8b48a', hair: '#f1d36b', cut: 'long', shirt: '#2aa6a1', pants: '#e9d1b2', item: 'surf' },
-      { skin: '#8d5a3b', hair: '#1a1210', cut: 'flat', shirt: '#e84e19', pants: '#2b3a67', item: 'boombox' },
-      { skin: '#f0c9a4', hair: '#c9c4bd', cut: 'bald', shirt: '#6b7a4f', pants: '#4a3a2e', item: 'crt' },
-      { skin: '#e8b48a', hair: '#7b3fa0', cut: 'bun', shirt: '#f7a918', pants: '#261b16', item: 'phone' },
-      { skin: '#c68a5e', hair: '#261b16', cut: 'cap', shirt: '#52ae32', pants: '#3a3f55', item: 'skate' },
-      { skin: '#f0c9a4', hair: '#b5482a', cut: 'long', shirt: '#d94f8c', pants: '#2b3a67', item: 'game', kid: 1 },
-      { skin: '#8d5a3b', hair: '#1a1210', cut: 'afro', shirt: '#e9d1b2', pants: '#7a2f3c', item: 'phones' },
-      { skin: '#e8b48a', hair: '#3a2a20', cut: 'flat', shirt: '#3f6fd1', pants: '#5a4a3a', item: 'floppy' },
-      { skin: '#f0c9a4', hair: '#e9e4dc', cut: 'bun', shirt: '#7a2f3c', pants: '#3a3f55', item: 'camera' },
-      { skin: '#c68a5e', hair: '#52ae32', cut: 'mohawk', shirt: '#1a1210', pants: '#1a1210', item: 'none' }
+      { skin: '#e8b48a', hair: '#f1d36b', cut: 'long', shirt: '#2aa6a1', pants: '#e9d1b2', item: 'surf', line: "Dude. Any waves in there? No? Still going in." },
+      { skin: '#8d5a3b', hair: '#1a1210', cut: 'flat', shirt: '#e84e19', pants: '#2b3a67', item: 'boombox', line: "Eight D batteries. Worth every one." },
+      { skin: '#f0c9a4', hair: '#c9c4bd', cut: 'bald', shirt: '#6b7a4f', pants: '#4a3a2e', item: 'crt', line: "Careful, it weighs 20 kilos. I am donating it." },
+      { skin: '#e8b48a', hair: '#7b3fa0', cut: 'bun', shirt: '#f7a918', pants: '#261b16', item: 'phone', line: "Wait. Phones had BUTTONS?" },
+      { skin: '#c68a5e', hair: '#261b16', cut: 'cap', shirt: '#52ae32', pants: '#3a3f55', item: 'skate', line: "I heard there is a Sega inside." },
+      { skin: '#f0c9a4', hair: '#b5482a', cut: 'long', shirt: '#d94f8c', pants: '#2b3a67', item: 'game', line: "Level 9. Do not talk to me.", kid: 1 },
+      { skin: '#8d5a3b', hair: '#1a1210', cut: 'afro', shirt: '#e9d1b2', pants: '#7a2f3c', item: 'phones', line: "Cannot hear you. Mixtape, side B." },
+      { skin: '#e8b48a', hair: '#3a2a20', cut: 'flat', shirt: '#3f6fd1', pants: '#5a4a3a', item: 'floppy', line: "My whole thesis is on this. 1.44 megabytes." },
+      { skin: '#f0c9a4', hair: '#e9e4dc', cut: 'bun', shirt: '#7a2f3c', pants: '#3a3f55', item: 'camera', line: "Say cheese! It prints in a minute." },
+      { skin: '#c68a5e', hair: '#52ae32', cut: 'mohawk', shirt: '#1a1210', pants: '#1a1210', item: 'none', line: "I was into retro before it was retro." }
     ];
     function person(p, t) {
-      var s = p.s, x = p.x, walk = Math.abs(p.tx - p.x) > 0.6, k = s.kid ? 3 : 0, y = GY;
+      var s = p.s, x = p.x, walk = Math.abs(p.tx - p.x) > 0.6, k = s.kid ? 3 : 0, y = GY - (p.hop > 0 ? Math.round(Math.abs(Math.sin(p.hop / 150 * Math.PI)) * 5) : 0);
       var bob = walk ? 0 : (Math.floor(t / 520 + p.ph) % 2), fr = walk ? Math.floor(t / 130) % 2 : 0, by = y - 15 + k - bob, hy = by - 7;
       c.globalAlpha = p.a;
       if (s.item === 'surf') { r(x - 7, y - 30, 4, 28, '#f7e05a'); r(x - 6, y - 32, 2, 2, '#f7e05a'); r(x - 6, y - 26, 2, 20, '#e84e19'); }
@@ -161,7 +149,7 @@
       c.globalAlpha = 1;
     }
     var queue = [], castI = 0, lastT = 0, nextMove = 2600, step = 0;
-    function spawn(x, tx) { var s = CAST[castI++ % CAST.length]; queue.push({ s: s, x: x, tx: tx, a: 1, ph: Math.random() * 4, flash: 0, leaving: false }); }
+    function spawn(x, tx) { var s = CAST[castI++ % CAST.length]; queue.push({ s: s, x: x, tx: tx, a: 1, ph: Math.random() * 4, flash: 0, hop: 0, leaving: false }); }
     for (var i = 0; i < 9; i++) spawn(FIRST - i * SLOT, FIRST - i * SLOT);
     var stars = []; for (var n = 0; n < 46; n++) stars.push([(n * 97) % W, (n * 53) % 58, n % 5]);
     var sky = ['#1c1422', '#241732', '#3a1f3d', '#5c2742', '#8a3140', '#c0492f', '#e9792b', '#f7b23a'];
@@ -208,10 +196,22 @@
       nextMove -= dt;
       if (nextMove <= 0 && queue.length) { nextMove = 3400; var f = queue[0]; if (!f.leaving) { f.leaving = true; f.tx = DX + 2; for (var i = 1; i < queue.length; i++) queue[i].tx += SLOT; spawn(-14, FIRST - (queue.length - 1) * SLOT); } }
       for (var j = queue.length - 1; j >= 0; j--) { var p = queue[j], d = p.tx - p.x, v = 26 * dt / 1000; p.x += Math.abs(d) <= v ? d : (d > 0 ? v : -v);
+        if (p.hop > 0) p.hop -= dt;
         if (p.flash > 0) p.flash -= dt; else if (p.s.item === 'camera' && !p.leaving && Math.random() < 0.004) p.flash = 140;
         if (p.leaving && p.x > DX - 14) p.a = Math.max(0, (DX + 2 - p.x) / 16); if (p.leaving && p.x >= DX + 1.5) queue.splice(j, 1); }
+      if (talker) { if (queue.indexOf(talker) < 0 || t > talkEnd) { talker = null; say.style.display = 'none'; } else { say.style.left = (talker.x / W * 100) + '%'; } }
       scene(t);
     }
+    /* click a person: they hop and say their line; click anywhere else to go in */
+    var talker = null, talkEnd = 0;
+    a.addEventListener('click', function (e) {
+      var rc = cv.getBoundingClientRect(), cx = (e.clientX - rc.left) / rc.width * W, cy = (e.clientY - rc.top) / rc.height * H, best = null, bd = 9;
+      for (var i = 0; i < queue.length; i++) { var d = Math.abs(queue[i].x - cx); if (d < bd && cy > GY - 36 && cy < GY + 4 && !queue[i].leaving) { bd = d; best = queue[i]; } }
+      if (!best) return;
+      e.preventDefault(); best.hop = 450; if (best.s.item === 'camera') best.flash = 160;
+      talker = best; talkEnd = performance.now() + 3200; say.textContent = best.s.line; say.style.left = (best.x / W * 100) + '%'; say.style.top = ((GY - (best.s.item === 'surf' ? 36 : 28)) / H * 100) + '%'; say.style.display = 'block';
+      if (reduce) setTimeout(function () { say.style.display = 'none'; talker = null; }, 3200);
+    });
     var on = false, timer = null;
     function run() { if (timer || reduce) return; timer = setInterval(function () { if (on && !document.hidden) tick(performance.now()); }, 66); }
     if (window.IntersectionObserver) new IntersectionObserver(function (en) { on = en[0].isIntersecting; }, { rootMargin: '200px' }).observe(sec); else on = true;
@@ -231,7 +231,7 @@
   }
 
   function start() {
-    addNav(); initDoor(); initReel(); initJump(); initSaver();
+    addNav(); initDoor(); initReel(); initHero(); initSaver();
     var t; new MutationObserver(function () { clearTimeout(t); t = setTimeout(addNav, 200); }).observe(document.body, { childList: true, subtree: true });
   }
   if (document.readyState === 'complete') setTimeout(start, 600); else addEventListener('load', function () { setTimeout(start, 600); });

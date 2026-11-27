@@ -1,0 +1,27 @@
+/* ===== Custom overrides (source: custom/custom.css, applied by custom/apply.py) ===== */
+
+/* 3D Museum link in the menus */
+.menu-item--3d a{color:#f7a918}
+
+/* Social icons: one calm hover */
+.social a{transition:transform .2s ease}
+.social a:hover{transform:translateY(-3px)}
+.social a:hover img{filter:brightness(0) saturate(100%) invert(71%) sepia(74%) saturate(1352%) hue-rotate(347deg) brightness(101%) contrast(94%)}
+
+/* Photo gallery under "How the idea was born": two tidy rows moving in opposite directions */
+.idea .marquee-wrap{margin-top:72px!important;margin-bottom:96px!important}
+.idea .marquee-items{display:block!important}
+.idea .marquee-section{position:relative!important;margin:0 0 16px!important;height:auto!important;overflow:visible}
+.idea .marquee-section .marquee-content{align-items:stretch!important;height:auto!important}
+.idea .marquee-section--second .marquee-content{animation-direction:reverse}
+.idea .marquee-section .marquee-content .marquee-item{width:auto!important;min-width:0!important;height:clamp(150px,19vw,250px)!important;min-height:0!important;margin:0 16px 0 0!important;transform:none!important;overflow:hidden}
+.idea .marquee-section .marquee-content .marquee-item picture{display:block;height:100%}
+.idea .marquee-section .marquee-content .marquee-item img{display:block;height:100%!important;width:auto!important;min-width:0!important;min-height:0!important;max-width:none!important;object-fit:cover;transition:transform .4s ease}
+.idea .marquee-section .marquee-content .marquee-item:hover img{transform:scale(1.05)}
+
+/* Jump into the screen (desktop only) */
+#jump{position:fixed;left:0;top:0;z-index:9000;pointer-events:none;opacity:0;overflow:hidden;will-change:transform,width,height,opacity;background:radial-gradient(ellipse at 50% 45%,#9ad97a 0%,#6fbd4a 60%,#4c9a2c 100%);box-shadow:0 0 70px rgba(120,220,90,.45)}
+#jump::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.07) 0 1px,transparent 1px 4px);box-shadow:inset 0 0 160px rgba(0,0,0,.3)}
+#jump pre{position:absolute;left:8vw;top:16vh;right:8vw;margin:0;font-family:PixelMono,ui-monospace,monospace;color:#16300c;font-size:clamp(16px,1.9vw,30px);line-height:1.6;white-space:pre-wrap}
+@media (min-width:901px) and (prefers-reduced-motion:no-preference){#hero{margin-bottom:70vh}}
+@media (max-width:900px),(prefers-reduced-motion:reduce){#jump{display:none!important}}

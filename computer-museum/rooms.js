@@ -116,7 +116,7 @@ try {
       ex.powered = true; if (ex.onPower) ex.onPower(true); for (const s of ex.screens) s.setPower(true, now);
       exhibits.push({ ex, meta, slot });
       bar.style.width = ((n + 1) / list.length * 100) + '%';
-      await new Promise((r) => requestAnimationFrame(r));
+      await new Promise((r) => setTimeout(r, 0)); // not requestAnimationFrame: a background tab would stall the loading
     }
     pos.set(0, fromExit ? -RL + 9 : -8); yaw = fromExit ? Math.PI : 0; pitch = -0.06;
     renderer.shadowMap.needsUpdate = true;

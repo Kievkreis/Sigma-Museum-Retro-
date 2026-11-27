@@ -79,7 +79,7 @@ try {
     renderer.render(scene, camera);
   }
   addEventListener('message', (e) => { const d = e.data; if (d && typeof d.museumHero === 'number') { P = clamp(d.museumHero, 0, 1.2); active = d.active !== false; } });
-  requestAnimationFrame(() => { frame(); parent.postMessage({ museumHeroReady: true }, '*'); });
+  frame(); parent.postMessage({ museumHeroReady: true }, '*');
 } catch (err) {
   console.error(err);
   parent.postMessage({ museumHeroFail: true }, '*');

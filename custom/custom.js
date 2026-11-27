@@ -116,55 +116,78 @@
     var INK = '#170f2e';
     /* who is in the queue */
     var CAST = [
-      { skin: '#e8b48a', hair: '#f1d36b', cut: 'long', shirt: '#2aa6a1', pants: '#e9d1b2', item: 'surf', line: "Dude. Any waves in there? No? Still going in." },
-      { skin: '#8d5a3b', hair: '#1a1210', cut: 'flat', shirt: '#e84e19', pants: '#2b3a67', item: 'boombox', line: "Eight D batteries. Worth every one." },
-      { skin: '#f0c9a4', hair: '#c9c4bd', cut: 'bald', shirt: '#6b7a4f', pants: '#4a3a2e', item: 'crt', line: "Careful, it weighs 20 kilos. I am donating it." },
-      { skin: '#e8b48a', hair: '#7b3fa0', cut: 'bun', shirt: '#f7a918', pants: '#261b16', item: 'phone', line: "Wait. Phones had BUTTONS?" },
-      { skin: '#c68a5e', hair: '#261b16', cut: 'cap', shirt: '#52ae32', pants: '#3a3f55', item: 'skate', line: "I heard there is a Sega inside." },
-      { skin: '#f0c9a4', hair: '#b5482a', cut: 'long', shirt: '#d94f8c', pants: '#2b3a67', item: 'game', line: "Level 9. Do not talk to me.", kid: 1 },
-      { skin: '#8d5a3b', hair: '#1a1210', cut: 'afro', shirt: '#e9d1b2', pants: '#7a2f3c', item: 'phones', line: "Cannot hear you. Mixtape, side B." },
-      { skin: '#e8b48a', hair: '#3a2a20', cut: 'flat', shirt: '#3f6fd1', pants: '#5a4a3a', item: 'floppy', line: "My whole thesis is on this. 1.44 megabytes." },
-      { skin: '#f0c9a4', hair: '#e9e4dc', cut: 'bun', shirt: '#7a2f3c', pants: '#3a3f55', item: 'camera', line: "Say cheese! It prints in a minute." },
-      { skin: '#c68a5e', hair: '#52ae32', cut: 'mohawk', shirt: '#1a1210', pants: '#1a1210', item: 'none', line: "I was into retro before it was retro." }
+      { skin: '#e8b48a', hair: '#f1d36b', cut: 'long', shirt: '#2aa6a1', pants: '#3a3f55', style: 'dress', acc: 'tote', bag: '#e5512a', line: 'I came for the gift shop. Fine, and the Tamagotchi.' },
+      { skin: '#8d5a3b', hair: '#1a1210', cut: 'flat', shirt: '#e84e19', pants: '#2b3a67', style: 'hoodie', acc: 'backpack', bag: '#f7c948', tall: 2, line: 'Three museums today. This is the fun one.' },
+      { skin: '#f0c9a4', hair: '#c9c4bd', cut: 'bald', shirt: '#6b7a4f', pants: '#4a3a2e', style: 'jacket', acc: 'scarf', beard: 1, glasses: 1, line: 'I learned to code on one of these. In 1989.' },
+      { skin: '#e8b48a', hair: '#7b3fa0', cut: 'bun', shirt: '#f7a918', pants: '#261b16', style: 'stripe', acc: 'coffee', line: 'Is the queue always this long? Worth it.' },
+      { skin: '#c68a5e', hair: '#261b16', cut: 'cap', shirt: '#52ae32', pants: '#3a3f55', style: 'shorts', acc: 'skate', line: 'I heard there is a Sega inside.' },
+      { skin: '#f0c9a4', hair: '#b5482a', cut: 'long', shirt: '#d94f8c', pants: '#2b3a67', acc: 'balloon', bag: '#ff5a5a', kid: 1, line: 'Mum says I can press ALL the buttons.' },
+      { skin: '#8d5a3b', hair: '#1a1210', cut: 'afro', shirt: '#e9d1b2', pants: '#7a2f3c', style: 'jacket', under: '#f7a918', acc: 'phones', tall: 1, line: 'Cannot hear you. Mixtape, side B.' },
+      { skin: '#e8b48a', hair: '#3a2a20', cut: 'beanie', shirt: '#3f6fd1', pants: '#5a4a3a', style: 'hoodie', acc: 'dog', line: 'He just wants to see the Nokia.' },
+      { skin: '#f0c9a4', hair: '#e9e4dc', cut: 'hat', shirt: '#7a2f3c', pants: '#3a3f55', style: 'dress', acc: 'camera', glasses: 1, line: 'Say cheese! It prints in a minute.' },
+      { skin: '#c68a5e', hair: '#52ae32', cut: 'mohawk', shirt: '#1a1210', pants: '#1a1210', print: '#d6427a', acc: 'none', tall: 2, line: 'I was into retro before it was retro.' },
+      { skin: '#f0c9a4', hair: '#5a3418', cut: 'flat', shirt: '#f3ead8', pants: '#2f6f9f', style: 'jacket', under: '#7fb2c8', acc: 'umbrella', glasses: 1, line: 'It said rain. It always says rain.' },
+      { skin: '#8d5a3b', hair: '#1a1210', cut: 'bun', shirt: '#b06ad6', pants: '#261b16', acc: 'book', tall: 1, line: 'It is the manual. I actually read it.' }
     ];
     function person(p, t) {
-      var s = p.s, x = p.x, walk = Math.abs(p.tx - p.x) > 0.6, kid = s.kid ? 5 : 0;
+      var s = p.s, x = p.x, walk = Math.abs(p.tx - p.x) > 0.6, kid = s.kid ? 6 : 0, tall = s.tall || 0;
       var y = GY - (p.hop > 0 ? Math.round(Math.abs(Math.sin(p.hop / 150 * Math.PI)) * 6) : 0);
       var bob = walk ? 0 : (Math.floor(t / 560 + p.ph) % 2) * 0.5, fr = walk ? Math.floor(t / 120) % 4 : -1;
-      var ty = y - 21 + kid - bob, hy = ty - 9.5, q = function (dx, dy, w, h, col) { r(x + dx, dy, w, h, col); };
+      var ty = y - 21 + kid - bob - tall, hy = ty - 9.5, q = function (dx, dy, w, h, col) { r(x + dx, dy, w, h, col); };
+      var dress = s.style === 'dress', legc = dress ? s.skin : s.pants, bag = s.bag || '#3f6fd1';
       c.globalAlpha = p.a * 0.3; r(x - 5.5, GY - 0.5, 11, 2, '#000'); c.globalAlpha = p.a;
-      /* things carried behind the body */
-      if (s.item === 'surf') { q(-9.5, y - 40, 5, 38, INK); q(-9, y - 39.5, 4, 37, '#fbe36a'); q(-8, y - 41, 2, 2, '#fbe36a'); q(-7.5, y - 36, 1, 30, '#e84e19'); q(-9, y - 39.5, 1, 37, '#fff6b0'); q(-6, y - 30, 1, 20, '#d9b93a'); }
-      if (s.item === 'skate') { q(-8.5, ty + 1, 4, 14, INK); q(-8, ty + 1.5, 3, 13, '#b23a52'); q(-8, ty + 1.5, 1, 13, '#d9627a'); q(-8.5, ty + 2.5, 1, 2, '#f3d3a6'); q(-8.5, ty + 11, 1, 2, '#f3d3a6'); }
+      /* carried behind the body */
+      if (s.acc === 'backpack') { q(-9, ty - 0.5, 6, 11.5, INK); q(-8.5, ty, 5, 10.5, bag); q(-8.5, ty, 1.5, 10.5, sh(bag, 1.3)); q(-8, ty + 5.5, 4, 4, sh(bag, 0.75)); q(-8, ty + 5.5, 4, 0.5, sh(bag, 1.4)); q(-7.5, ty - 1.5, 3, 1.5, INK); q(-6.5, ty + 2, 1.5, 1, '#f7c948'); }
+      if (s.acc === 'skate') { q(-8.5, ty + 1, 4, 14, INK); q(-8, ty + 1.5, 3, 13, '#b23a52'); q(-8, ty + 1.5, 1, 13, '#d9627a'); q(-8.5, ty + 2.5, 1, 2, '#f3d3a6'); q(-8.5, ty + 11, 1, 2, '#f3d3a6'); }
+      if (s.acc === 'umbrella') { q(-7.5, ty + 3, 2.5, 17, INK); q(-7, ty + 3.5, 1.5, 15, '#d6427a'); q(-7, ty + 3.5, 0.5, 15, '#ff8ab0'); q(-6.5, ty + 18.5, 0.5, 2, '#c9ccd4'); q(-7.5, ty + 1.5, 2.5, 2, '#5a3418'); }
+      if (s.style === 'hoodie') { q(-6.5, hy + 2, 3.5, 8.5, INK); q(-6, hy + 2.5, 2.5, 7.5, sh(s.shirt, 0.82)); }
       /* legs and shoes */
-      var l1 = fr === 1 ? -1.5 : fr === 3 ? 1 : 0, l2 = fr === 1 ? 1 : fr === 3 ? -1.5 : 0, lh = 10 - kid * 0.6, ly = y - lh - 1;
+      var l1 = fr === 1 ? -1.5 : fr === 3 ? 1 : 0, l2 = fr === 1 ? 1 : fr === 3 ? -1.5 : 0, lh = 10 - kid * 0.6 + tall, ly = y - lh - 1;
       q(-4, ly - 0.5, 8, lh + 1, INK);
-      q(-3.5 + l1, ly, 3.5, lh, s.pants); q(-3.5 + l1, ly, 1, lh, sh(s.pants, 1.25)); q(0.5 + l2, ly, 3, lh, sh(s.pants, 0.78));
-      q(-4.5 + l1, y - 2, 5, 2, INK); q(-4 + l1, y - 2, 4.5, 1, '#f3ead8'); q(0 + l2, y - 2, 5, 2, INK); q(0.5 + l2, y - 2, 4.5, 1, '#d8ccb6');
+      q(-3.5 + l1, ly, 3.5, lh, legc); q(-3.5 + l1, ly, 1, lh, sh(legc, 1.2)); q(0.5 + l2, ly, 3, lh, sh(legc, 0.8));
+      if (s.style === 'shorts') { q(-3.5 + l1, ly + 4.5, 3.5, lh - 4.5, s.skin); q(0.5 + l2, ly + 4.5, 3, lh - 4.5, sh(s.skin, 0.85)); q(-3.5, ly + lh - 3, 7, 1.5, '#f3ead8'); }
+      var shoe = s.shoe || '#f3ead8'; q(-4.5 + l1, y - 2, 5, 2, INK); q(-4 + l1, y - 2, 4.5, 1, shoe); q(0 + l2, y - 2, 5, 2, INK); q(0.5 + l2, y - 2, 4.5, 1, sh(shoe, 0.8));
+      if (dress) { q(-5.5, ly - 1, 11, 7, INK); q(-5, ly - 0.5, 10, 6, s.shirt); q(-5, ly - 0.5, 1.5, 6, sh(s.shirt, 1.25)); q(2.5, ly - 0.5, 2.5, 6, sh(s.shirt, 0.75)); q(-5, ly + 4.5, 10, 1, sh(s.shirt, 0.6)); }
       /* torso */
       var th = 10.5 - kid * 0.5;
-      q(-5, ty - 0.5, 10, th + 1, INK); q(-4.5, ty, 9, th, s.shirt); q(-4.5, ty, 1.5, th, sh(s.shirt, 1.28)); q(2, ty, 2.5, th, sh(s.shirt, 0.74)); q(-4.5, ty + th - 1.5, 9, 1.5, sh(s.pants, 0.6)); q(-0.5, ty + th - 1.5, 1.5, 1.5, '#f7c948');
-      q(-1.5, ty - 1.5, 3, 2, sh(s.skin, 0.82)); q(-3, ty + 3, 5, 1, sh(s.shirt, 1.4)); q(-3, ty + 5, 3.5, 1, sh(s.shirt, 0.6));
+      q(-5, ty - 0.5, 10, th + 1, INK); q(-4.5, ty, 9, th, s.shirt); q(-4.5, ty, 1.5, th, sh(s.shirt, 1.28)); q(2, ty, 2.5, th, sh(s.shirt, 0.74));
+      if (!dress) { q(-4.5, ty + th - 1.5, 9, 1.5, sh(s.pants, 0.6)); q(-0.5, ty + th - 1.5, 1.5, 1.5, '#f7c948'); }
+      q(-1.5, ty - 1.5, 3, 2, sh(s.skin, 0.82));
+      if (s.style === 'jacket') { q(-1, ty, 3, th - 1.5, s.under || '#f3ead8'); q(-1.5, ty, 0.5, th - 1.5, INK); q(2, ty, 0.5, th - 1.5, INK); q(-2.5, ty, 1.5, 2.5, sh(s.shirt, 1.4)); }
+      else if (s.style === 'hoodie') { q(-2.5, ty + 5.5, 5.5, 3, sh(s.shirt, 0.7)); q(-0.5, ty + 0.5, 0.5, 3.5, '#f3ead8'); q(1, ty + 0.5, 0.5, 3.5, '#f3ead8'); }
+      else if (s.style === 'stripe') { for (var k = 1.5; k < th - 2; k += 2.5) q(-4.5, ty + k, 9, 1, sh(s.shirt, 0.6)); }
+      else if (!dress) { q(-3, ty + 3, 4.5, 3, s.print || sh(s.shirt, 1.45)); }
+      if (s.acc === 'backpack') { q(-3.5, ty, 1.5, th - 2, sh(bag, 0.7)); }
+      if (s.acc === 'scarf') { q(-5, ty - 2, 10, 3, INK); q(-4.5, ty - 1.5, 9, 2, '#e5512a'); q(-4.5, ty - 1.5, 9, 0.5, '#ff8a5a'); q(-3.5, ty + 0.5, 3, 8, INK); q(-3, ty + 0.5, 2, 7.5, '#e5512a'); q(-3, ty + 7, 2, 1, '#f7c948'); }
       /* head */
       q(-5, hy - 0.5, 10, 9.5, INK); q(-4.5, hy, 9, 8.5, s.skin); q(-4.5, hy, 2, 8.5, sh(s.skin, 0.86)); q(-4.5, hy + 7, 9, 1.5, sh(s.skin, 0.84)); q(4.5, hy + 4, 1, 1.5, s.skin); q(4.5, hy + 5.5, 1, 0.5, INK);
-      q(1, hy + 2.5, 2.5, 2.5, '#fff'); q(2, hy + 3, 1.5, 2, INK); q(0.5, hy + 1.5, 3.5, 0.5, sh(s.hair, 0.7)); q(1.5, hy + 6.5, 2.5, 0.5, '#7a2f3c'); q(-0.5, hy + 5, 1.5, 1, '#f08a8a');
+      var blink = Math.floor(t / 180 + p.ph * 7) % 23 === 0;
+      if (blink) q(1, hy + 3.5, 2.5, 0.5, INK); else { q(1, hy + 2.5, 2.5, 2.5, '#fff'); q(2, hy + 3, 1.5, 2, INK); }
+      q(0.5, hy + 1.5, 3.5, 0.5, sh(s.hair, 0.7)); q(1.5, hy + 6.5, 2.5, 0.5, '#7a2f3c'); q(-0.5, hy + 5, 1.5, 1, '#f08a8a');
+      if (s.beard) { q(-2, hy + 5.5, 6.5, 3.5, s.hair); q(1.5, hy + 6.5, 2, 0.5, '#7a2f3c'); }
+      if (s.glasses) { q(0, hy + 2, 4.5, 0.5, INK); q(0, hy + 2, 0.5, 3.5, INK); q(4, hy + 2, 0.5, 3.5, INK); q(0, hy + 5, 4.5, 0.5, INK); q(-4.5, hy + 2.5, 4.5, 0.5, INK); }
       if (s.cut === 'long') { q(-5.5, hy - 2, 10.5, 3.5, INK); q(-5, hy - 1.5, 9.5, 3, s.hair); q(-5.5, hy, 3.5, 13, INK); q(-5, hy, 2.5, 12.5, s.hair); q(-5, hy - 1.5, 6, 1, sh(s.hair, 1.35)); q(3, hy + 1, 1.5, 2, s.hair); }
       else if (s.cut === 'flat') { q(-5.5, hy - 2, 10.5, 3.5, INK); q(-5, hy - 1.5, 9.5, 3, s.hair); q(-5, hy, 2, 4, s.hair); q(-4, hy - 1.5, 5, 1, sh(s.hair, 1.5)); }
-      else if (s.cut === 'bald') { q(-5, hy + 2, 2, 5, s.hair); q(-4.5, hy - 0.5, 9, 1, sh(s.skin, 1.2)); q(-3, hy + 6, 6.5, 2.5, s.hair); q(0.5, hy + 2, 4, 0.5, INK); q(0.5, hy + 2, 0.5, 3, INK); q(3.5, hy + 2, 0.5, 3, INK); q(0.5, hy + 5, 3.5, 0.5, INK); }
+      else if (s.cut === 'bald') { q(-5, hy + 2, 2, 5, s.hair); q(-4.5, hy - 0.5, 9, 1, sh(s.skin, 1.2)); }
       else if (s.cut === 'bun') { q(-5.5, hy - 2, 10.5, 3.5, INK); q(-5, hy - 1.5, 9.5, 3, s.hair); q(-8, hy - 3.5, 5, 5, INK); q(-7.5, hy - 3, 4, 4, s.hair); q(-7, hy - 3, 2, 1, sh(s.hair, 1.4)); q(-5, hy, 2, 5, s.hair); }
       else if (s.cut === 'cap') { q(-5.5, hy - 2.5, 10.5, 4, INK); q(-5, hy - 2, 9.5, 3, '#e84e19'); q(4, hy, 4.5, 2, INK); q(4, hy + 0.5, 4, 1, '#e84e19'); q(-5, hy - 2, 5, 1, '#ff8a5a'); q(-5, hy + 1, 2, 3, s.hair); }
       else if (s.cut === 'afro') { q(-7, hy - 5, 14, 8, INK); q(-6.5, hy - 4.5, 13, 7, s.hair); q(-7, hy, 3.5, 6, INK); q(-6.5, hy, 2.5, 5.5, s.hair); q(-4, hy - 4.5, 6, 1, sh(s.hair, 1.6)); }
       else if (s.cut === 'mohawk') { q(-2.5, hy - 6, 5.5, 6.5, INK); q(-2, hy - 5.5, 4.5, 6, s.hair); q(-2, hy - 5.5, 1.5, 6, sh(s.hair, 1.4)); q(-4.5, hy, 1.5, 3, sh(s.skin, 0.7)); }
-      /* front arm and what it holds */
-      var ay = ty + 1 + (walk ? (fr % 2 ? 0.5 : -0.5) : 0);
-      q(1, ay - 0.5, 4, 8.5, INK); q(1.5, ay, 3, 7.5, sh(s.shirt, 0.9)); q(1.5, ay, 1, 7.5, sh(s.shirt, 1.2)); q(2, ay + 6.5, 3, 2.5, INK); q(2.5, ay + 7, 2, 1.5, s.skin);
-      if (s.item === 'boombox') { q(3, ay + 5, 14, 9, INK); q(3.5, ay + 5.5, 13, 8, '#3b3d4a'); q(3.5, ay + 5.5, 13, 1, '#6b6e80'); q(4.5, ay + 8, 4, 4, INK); q(5, ay + 8.5, 3, 3, '#b9bfd0'); q(11.5, ay + 8, 4, 4, INK); q(12, ay + 8.5, 3, 3, '#b9bfd0'); q(9, ay + 7, 2, 1, '#ff5a7a'); q(9, ay + 9, 2, 3, '#22242c'); q(5, ay + 3.5, 10, 2, INK); q(5.5, ay + 4, 9, 1, '#9aa0b4'); }
-      else if (s.item === 'crt') { q(2.5, ay - 1, 12, 11, INK); q(3, ay - 0.5, 11, 10, '#e6dcc0'); q(3, ay - 0.5, 11, 1, '#fff7e0'); q(12, ay - 0.5, 2, 10, '#bdb294'); q(4, ay + 0.5, 7.5, 6.5, INK); q(4.5, ay + 1, 6.5, 5.5, '#3fae4a'); q(5, ay + 1.5, 3, 1, '#b6f5a0'); q(5, ay + 3.5, 5, 0.5, '#b6f5a0'); q(10, ay + 8, 1, 1, '#ff5a3a'); }
-      else if (s.item === 'phone') { q(3, ay + 3.5, 3.5, 6, INK); q(3.5, ay + 4, 2.5, 5, '#eef2fb'); q(3.5, ay + 4, 2.5, 3, '#8fd0ff'); c.globalAlpha = p.a * 0.25; q(0, hy + 1, 5, 7, '#bfe3ff'); c.globalAlpha = p.a; }
-      else if (s.item === 'game') { q(2.5, ay + 4, 7, 5.5, INK); q(3, ay + 4.5, 6, 4.5, '#c9ccd6'); q(4, ay + 5, 3.5, 2.5, '#8fe06a'); q(3.5, ay + 8, 1, 0.5, INK); q(7.5, ay + 7.5, 1, 1, '#d6427a'); }
-      else if (s.item === 'phones') { q(-5.5, hy + 1, 2, 5.5, INK); q(-5, hy + 1.5, 1.5, 4.5, '#ff5a3a'); q(-5, hy - 3, 10, 1.5, INK); q(-4.5, hy - 2.5, 9, 0.5, '#ff5a3a'); q(4, hy + 1, 2, 5.5, INK); q(4.5, hy + 1.5, 1, 4.5, '#ff5a3a'); }
-      else if (s.item === 'floppy') { q(3, ay + 3.5, 7, 7, INK); q(3.5, ay + 4, 6, 6, '#2f4f9f'); q(5, ay + 4, 3, 2, '#d6dbe6'); q(4.5, ay + 7, 4, 3, '#f3ead8'); q(5, ay + 8, 3, 0.5, '#8a8fa0'); }
-      else if (s.item === 'camera') { q(2.5, ay + 2, 9, 7, INK); q(3, ay + 2.5, 8, 6, '#3b3d4a'); q(3, ay + 2.5, 8, 1, '#6b6e80'); q(5.5, ay + 4, 4, 4, INK); q(6, ay + 4.5, 3, 3, '#8fd0ff'); q(6.5, ay + 5, 1, 1, '#fff'); q(3.5, ay + 1, 3, 1.5, '#f3ead8'); if (p.flash > 0) { c.globalAlpha = p.a * 0.85; q(1, ay - 6, 16, 16, '#fff'); c.globalAlpha = p.a * 0.4; q(-4, ay - 11, 26, 26, '#fff'); c.globalAlpha = p.a; } }
+      else if (s.cut === 'beanie') { q(-5.5, hy - 3, 10.5, 5, INK); q(-5, hy - 2.5, 9.5, 4, '#3fae4a'); q(-5, hy + 0.5, 9.5, 1, '#2f8a3e'); q(-5, hy - 2.5, 4, 1, '#8fe06a'); q(-1.5, hy - 5, 3.5, 3, INK); q(-1, hy - 4.5, 2.5, 2, '#f3ead8'); q(-5, hy + 1.5, 2, 3, s.hair); }
+      else if (s.cut === 'hat') { q(-7.5, hy - 1, 15, 2.5, INK); q(-7, hy - 0.5, 14, 1.5, '#c99a5a'); q(-4.5, hy - 5, 9, 4.5, INK); q(-4, hy - 4.5, 8, 4, '#d9b06a'); q(-4, hy - 1.5, 8, 1, '#7a2f3c'); q(-5, hy + 1.5, 2, 6, s.hair); }
+      if (s.acc === 'phones') { q(-5.5, hy + 1, 2, 5.5, INK); q(-5, hy + 1.5, 1.5, 4.5, '#ff5a3a'); q(-5, hy - 3, 10, 1.5, INK); q(-4.5, hy - 2.5, 9, 0.5, '#ff5a3a'); q(4, hy + 1, 2, 5.5, INK); q(4.5, hy + 1.5, 1, 4.5, '#ff5a3a'); }
+      /* front arm and what the hand does */
+      var ay = ty + 1 + (walk ? (fr % 2 ? 0.5 : -0.5) : 0), up = s.acc === 'balloon' || s.acc === 'coffee';
+      if (up) { q(1, ay - 0.5, 4, 5, INK); q(1.5, ay, 3, 4, sh(s.shirt, 0.9)); q(3, ay + 1.5, 4.5, 3.5, INK); q(3.5, ay + 2, 3.5, 2.5, sh(s.shirt, 0.9)); q(6, ay + 1, 3, 3.5, INK); q(6.5, ay + 1.5, 2, 2.5, s.skin); }
+      else { q(1, ay - 0.5, 4, 8.5, INK); q(1.5, ay, 3, 7.5, sh(s.shirt, 0.9)); q(1.5, ay, 1, 7.5, sh(s.shirt, 1.2)); q(2, ay + 6.5, 3, 2.5, INK); q(2.5, ay + 7, 2, 1.5, s.skin); }
+      if (s.acc === 'tote') { q(3, ay + 8, 0.5, 3, INK); q(5.5, ay + 8, 0.5, 3, INK); q(1, ay + 10.5, 7.5, 8, INK); q(1.5, ay + 11, 6.5, 7, '#f3ead8'); q(1.5, ay + 11, 6.5, 1, '#fff'); q(3, ay + 13, 3.5, 3, bag); q(6.5, ay + 11, 1.5, 7, '#d8ccb6'); }
+      else if (s.acc === 'coffee') { q(6, ay - 2.5, 4, 5, INK); q(6.5, ay - 2, 3, 4, '#f3ead8'); q(6.5, ay - 0.5, 3, 1.5, '#a8552e'); q(6.5, ay - 2.5, 3, 1, '#5a3418'); c.globalAlpha = p.a * 0.5; var st = Math.floor(t / 400 + p.ph) % 3; q(7 + (st === 1 ? 0.5 : 0), ay - 5 - st, 1, 1.5, '#fff'); q(8 - (st === 2 ? 0.5 : 0), ay - 7 - st, 1, 1.5, '#fff'); c.globalAlpha = p.a; }
+      else if (s.acc === 'balloon') { var sw = Math.sin(t / 700 + p.ph) * 1.5; for (var b2 = 0; b2 < 16; b2 += 0.5) q(7.5 + sw * (b2 / 16), ay + 1 - b2, 0.5, 0.5, '#f3ead8'); q(4 + sw, ay - 26, 8.5, 10.5, INK); q(4.5 + sw, ay - 25.5, 7.5, 9.5, bag); q(5 + sw, ay - 25, 2.5, 3, sh(bag, 1.5)); q(9.5 + sw, ay - 25.5, 2.5, 9.5, sh(bag, 0.75)); q(7.5 + sw, ay - 16, 1.5, 1.5, sh(bag, 0.75)); }
+      else if (s.acc === 'book') { q(2.5, ay + 4, 7, 6.5, INK); q(3, ay + 4.5, 6, 5.5, '#2f6f9f'); q(3, ay + 4.5, 1, 5.5, '#7fb2c8'); q(4.5, ay + 6, 3.5, 1, '#f3d3a6'); q(8.5, ay + 5, 0.5, 4.5, '#f3ead8'); }
+      else if (s.acc === 'camera') { q(2.5, ay + 2, 9, 7, INK); q(3, ay + 2.5, 8, 6, '#3b3d4a'); q(3, ay + 2.5, 8, 1, '#6b6e80'); q(5.5, ay + 4, 4, 4, INK); q(6, ay + 4.5, 3, 3, '#8fd0ff'); q(6.5, ay + 5, 1, 1, '#fff'); if (p.flash > 0) { c.globalAlpha = p.a * 0.85; q(1, ay - 6, 16, 16, '#fff'); c.globalAlpha = p.a * 0.4; q(-4, ay - 11, 26, 26, '#fff'); c.globalAlpha = p.a; } }
+      else if (s.acc === 'dog') { var dx = 9, dyy = GY - 7.5, wag = Math.floor(t / 160 + p.ph) % 2; for (var l = 0; l < 7; l += 0.5) q(4.5 + l * 0.75, ay + 8 + l * 0.9, 0.5, 0.5, '#e5512a');
+        q(dx - 0.5, dyy + 0.5, 9, 5.5, INK); q(dx, dyy + 1, 8, 4.5, '#c98a4a'); q(dx, dyy + 1, 8, 1, '#e6b070'); q(dx + 6, dyy - 3, 5.5, 5.5, INK); q(dx + 6.5, dyy - 2.5, 4.5, 4.5, '#c98a4a'); q(dx + 9.5, dyy - 0.5, 2.5, 2.5, INK); q(dx + 10, dyy, 2, 1.5, '#f3ead8'); q(dx + 11.5, dyy, 1, 1, INK); q(dx + 8.5, dyy - 1.5, 1, 1, INK); q(dx + 6, dyy - 4.5, 2, 3, INK); q(dx + 6.5, dyy - 4, 1, 2.5, '#8a5428');
+        q(dx + 0.5, dyy + 5.5, 2, 2.5, INK); q(dx + 1, dyy + 5.5, 1, 2, '#c98a4a'); q(dx + 5.5, dyy + 5.5, 2, 2.5, INK); q(dx + 6, dyy + 5.5, 1, 2, '#c98a4a'); q(dx - 2, dyy - (wag ? 2 : 0.5), 2.5, 3, INK); q(dx - 1.5, dyy + 0.5 - (wag ? 2 : 0.5), 1.5, 2, '#e6b070'); q(dx + 5, dyy + 0.5, 1.5, 4.5, '#e5512a'); }
       c.globalAlpha = 1;
     }
     var queue = [], castI = 0, lastT = 0, nextMove = 2600, step = 0;
@@ -188,8 +211,6 @@
       for (y = -sr; y < sr; y += 0.5) { var hw = Math.sqrt(sr * sr - y * y), tt = (y + sr) / (2 * sr), slit = y > -6 && ((y + 6) % (5 - tt * 1.5)) < (0.6 + tt * 2.2); if (slit) continue;
         R(sx - hw, sy + y, hw * 2, 0.5, tt < 0.3 ? '#fff3a8' : tt < 0.5 ? '#ffd76a' : tt < 0.68 ? '#ffa14e' : tt < 0.84 ? '#ff6a5e' : '#e8457c'); }
       A(0.16); for (k = 0; k < 4; k++) { g.beginPath(); g.arc(sx * 2, sy * 2, (sr + 6 + k * 7) * 2, 0, 7); g.fillStyle = '#ffb36a'; g.fill(); } A(1);
-      /* clouds */
-      [[18, 30, 34], [150, 18, 46], [64, 52, 26], [176, 60, 22]].forEach(function (cl) { var cy = cl[1] * (1 + EX / 110); R(cl[0], cy, cl[2], 3, '#f4a6c0'); R(cl[0] + 4, cy - 2, cl[2] - 12, 2, '#ffc9d8'); R(cl[0] + 8, cy - 3.5, cl[2] * 0.4, 1.5, '#ffe3ea'); R(cl[0] + 2, cy + 3, cl[2] - 6, 1.5, '#c9649c'); R(cl[0] - 3, cy + 1, 4, 2, '#f4a6c0'); R(cl[0] + cl[2] - 1, cy + 1, 5, 1.5, '#f4a6c0'); });
       /* two layers of skyline */
       var far = [[0, 22, 40], [20, 18, 58], [44, 26, 34], [76, 16, 66], [96, 30, 44], [130, 20, 52], [156, 24, 38], [178, 26, 60]];
       far.forEach(function (b, n) { R(b[0], hz - b[2], b[1], b[2], '#4a2478'); R(b[0], hz - b[2], 1, b[2], '#6a3a9a'); if (n % 3 === 0) { R(b[0] + b[1] / 2, hz - b[2] - 7, 0.5, 7, '#4a2478'); R(b[0] + b[1] / 2 - 0.5, hz - b[2] - 7, 1.5, 1, '#ff5a7a'); }
@@ -251,6 +272,13 @@
       R(0, py + 23, W, 7, '#170f2e'); R(0, py + 23, W, 1, '#6a56a0'); for (x = 6; x < W; x += 26) R(x, py + 26.5, 12, 1, '#f3d3a6');
       /* puddles that catch the sign and the door */
       [[150, 12, 26, '#ff8a4a'], [226, 16, 20, '#ffd98a'], [322, 10, 30, '#ff5ab0']].forEach(function (p) { A(0.16); R(p[0], py + p[1], p[2], 2, p[3]); A(0.3); R(p[0] + 3, py + p[1] + 0.5, p[2] - 8, 0.5, '#fff'); A(1); });
+      /* a bike against the wall, a hydrant, pigeons on the ledge, a cat in the window */
+      var bx = 150, by2 = py - 1; [[bx, by2 - 6], [bx + 15, by2 - 6]].forEach(function (wv) { g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.arc((wv[0] + 5) * 2, (wv[1] + 1) * 2, 10, 0, 7); g.stroke(); g.strokeStyle = '#c9ccd4'; g.lineWidth = 1; g.beginPath(); g.arc((wv[0] + 5) * 2, (wv[1] + 1) * 2, 10, 0, 7); g.stroke(); });
+      g.strokeStyle = '#e5512a'; g.lineWidth = 3; g.beginPath(); g.moveTo((bx + 5) * 2, (by2 - 5) * 2); g.lineTo((bx + 11) * 2, (by2 - 13) * 2); g.lineTo((bx + 19) * 2, (by2 - 13) * 2); g.lineTo((bx + 20) * 2, (by2 - 5) * 2); g.moveTo((bx + 11) * 2, (by2 - 13) * 2); g.lineTo((bx + 13) * 2, (by2 - 5) * 2); g.lineTo((bx + 5) * 2, (by2 - 5) * 2); g.stroke();
+      R(bx + 8.5, by2 - 15.5, 5, 1.5, INK); R(bx + 18, by2 - 17, 1, 4.5, INK); R(bx + 16.5, by2 - 17.5, 4, 1.5, INK);
+      R(196.5, py - 9.5, 6, 10, INK); R(197, py - 9, 5, 9, '#e5512a'); R(197, py - 9, 1.5, 9, '#ff8a5a'); R(196, py - 6.5, 7, 2, INK); R(196.5, py - 6, 6, 1, '#ffb090'); R(198, py - 11.5, 3, 2.5, INK); R(198.5, py - 11, 2, 1.5, '#e5512a');
+      [[262, 0], [270, 1], [330, 0]].forEach(function (pg) { var px2 = pg[0], pyy = 2.5; R(px2 - 0.5, pyy - 0.5, 5, 3.5, INK); R(px2, pyy, 4, 2.5, '#8a8fa8'); R(px2 + (pg[1] ? -1.5 : 3.5), pyy - 1.5, 2.5, 2.5, INK); R(px2 + (pg[1] ? -1 : 4), pyy - 1, 1.5, 1.5, '#b9bfd0'); R(px2 + (pg[1] ? -2 : 5.5), pyy - 0.5, 1, 0.5, '#f7a918'); });
+      R(343.5, 92.5 + oy, 9, 9.5, INK); R(344, 93 + oy, 8, 9, '#2a2a34'); R(344, 91 + oy, 2.5, 2.5, '#2a2a34'); R(349.5, 91 + oy, 2.5, 2.5, '#2a2a34'); R(345.5, 95 + oy, 1.5, 1.5, '#f7e05a'); R(349, 95 + oy, 1.5, 1.5, '#f7e05a'); R(351.5, 97 + oy, 5, 1.5, '#2a2a34');
       /* rope posts, plants */
       [[246, 0], [312, 1]].forEach(function (p) { R(p[0] - 0.5, py - 11.5, 4, 12.5, INK); R(p[0], py - 11, 3, 12, '#f7c948'); R(p[0], py - 11, 1, 12, '#fff0a0'); R(p[0] - 1.5, py - 13.5, 6, 3, INK); R(p[0] - 1, py - 13, 5, 2, '#ffe07a'); R(p[0] - 2, py, 7, 1.5, INK); R(p[0] - 1.5, py, 6, 1, '#c99a2a'); });
       for (x = 0; x < 9; x += 0.5) { var sag = Math.sin(x / 9 * Math.PI) * 3; R(249 + x, py - 10 + sag, 0.5, 1.5, '#b02a40'); R(303 + x, py - 10 + sag, 0.5, 1.5, '#b02a40'); }
@@ -262,6 +290,12 @@
     }
     function scene(t) {
       c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.drawImage(bg, 0, 0);
+      /* clouds drift slowly across the sky, left of the museum */
+      c.save(); c.setTransform(2, 0, 0, 2, 0, 0); c.beginPath(); c.rect(0, 0, 197, 104 + EX); c.clip();
+      var top = Math.max(26, (104 + EX) - 74);
+      [[18, 0.12, 34, 0.9], [150, 0.34, 46, 0.55], [84, 0.62, 28, 1.2], [210, 0.84, 24, 0.75]].forEach(function (cl) { var cx = ((cl[0] + t / 1000 * cl[3]) % 260) - 50, cy = 8 + cl[1] * (top - 14);
+        r(cx, cy, cl[2], 3, '#f4a6c0'); r(cx + 4, cy - 2, cl[2] - 12, 2, '#ffc9d8'); r(cx + 8, cy - 3.5, cl[2] * 0.4, 1.5, '#ffe3ea'); r(cx + 2, cy + 3, cl[2] - 6, 1.5, '#c9649c'); r(cx - 3, cy + 1, 4, 2, '#f4a6c0'); r(cx + cl[2] - 1, cy + 1, 5, 1.5, '#f4a6c0'); });
+      c.restore();
       c.setTransform(2, 0, 0, 2, 0, EX * 2);
       for (var i = queue.length - 1; i >= 0; i--) person(queue[i], t);
       c.setTransform(1, 0, 0, 1, 0, 0);
@@ -283,8 +317,8 @@
       var rc = cv.getBoundingClientRect(), cx = (e.clientX - rc.left) / rc.width * W, cy = (e.clientY - rc.top) / rc.height * H - EX, best = null, bd = 9;
       for (var i = 0; i < queue.length; i++) { var d = Math.abs(queue[i].x - cx); if (d < bd && cy > GY - 46 && cy < GY + 4 && !queue[i].leaving) { bd = d; best = queue[i]; } }
       if (!best) return;
-      e.preventDefault(); best.hop = 450; if (best.s.item === 'camera') best.flash = 160;
-      talker = best; talkEnd = performance.now() + 3200; say.textContent = best.s.line; say.style.left = (best.x / W * 100) + '%'; say.style.top = ((GY + EX - (best.s.item === 'surf' ? 46 : 38)) / H * 100) + '%'; say.style.display = 'block';
+      e.preventDefault(); best.hop = 450; if (best.s.acc === 'camera') best.flash = 160;
+      talker = best; talkEnd = performance.now() + 3200; say.textContent = best.s.line; say.style.left = (best.x / W * 100) + '%'; say.style.top = ((GY + EX - (best.s.acc === 'balloon' ? 50 : 40 + (best.s.tall || 0))) / H * 100) + '%'; say.style.display = 'block';
       if (reduce) setTimeout(function () { say.style.display = 'none'; talker = null; }, 3200);
     });
     var on = false, timer = null;
@@ -317,74 +351,47 @@
     ['pointermove', 'pointerdown', 'keydown', 'scroll', 'wheel', 'touchstart'].forEach(function (ev) { addEventListener(ev, wake, { passive: true }); }); wake();
   }
 
-  /* The journey: replaces the green playlist panel. A retro-striped ribbon runs through a night sky while you scroll,
-     past four short chapters, comes down to the ground as a road, and a little coupe drives it into the sunset. */
+  /* The journey: replaces the green playlist panel. A 3D drive (computer-museum/journey.html in a frame) along a
+     retro-striped road; scrolling drives the car, the camera changes angle from chapter to chapter, the year counter
+     runs from 1987 to today, and a click gives the car a boost. Texts and buttons live here, over the frame. */
   function initJourney() {
     var main = document.getElementById('main'); if (!main || document.getElementById('journey')) return;
-    var NS = 'http://www.w3.org/2000/svg', COLS = ['#1d3a5f', '#2f6f9f', '#7fb2c8', '#f3d3a6', '#f08a2a', '#e5512a', '#b0282a'];
     var old = document.querySelector('.panel--green a[href*="spotify"]'), spotify = old ? old.href : 'https://open.spotify.com/';
     var sec = mk('section', 'journey'); sec.id = 'journey'; sec.setAttribute('aria-label', 'Old but Gold: the story in four chapters');
-    var pin = mk('div', 'journey__pin'), stars = mk('div', 'journey__stars'), track = mk('div', 'journey__track');
-    var svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'journey__svg'); svg.setAttribute('aria-hidden', 'true');
+    var pin = mk('div', 'journey__pin'), fr = mk('iframe', 'journey__frame'); fr.src = './computer-museum/journey.html'; fr.setAttribute('aria-hidden', 'true'); fr.tabIndex = -1; fr.title = 'The road';
+    var ui = mk('div', 'journey__ui'), year = mk('div', 'journey__year'), yNum = mk('b', null, '1987'), bar = mk('i'), fill = mk('u'); bar.appendChild(fill); year.appendChild(yNum); year.appendChild(bar); year.appendChild(mk('span', null, 'scroll to drive · move to steer · click for a boost'));
+    var coin = mk('em', 'journey__coins', '0 / 17'); year.appendChild(coin); var tally = mk('p', 'journey__tally', '');
     var CH = [
-      { x: 12, y: 43, k: '1987', h: 'A beige box lands on a desk.', p: 'It weighs twenty kilos, hums all night and never really leaves.' },
-      { x: 112, y: 12, k: 'The 90s', h: 'Modems scream.', p: 'Games fit on one floppy, and every toy is 100 in 1.' },
-      { x: 246, y: 38, k: 'The 2000s', h: 'Phones lose their antennas.', p: 'Then their buttons. Everything gets thinner and nothing lasts a week.' },
-      { x: 372, y: 20, k: 'Today', h: 'We kept all of it.', p: 'It still works, and you are allowed to touch it.' }
+      { a: 0.03, b: 0.2, k: '1987', h: 'A beige box lands on a desk.', p: 'It weighs twenty kilos, hums all night and never really leaves.' },
+      { a: 0.27, b: 0.44, k: 'The 90s', h: 'Modems scream.', p: 'Games fit on one floppy, and every toy is 100 in 1.' },
+      { a: 0.5, b: 0.67, k: 'The 2000s', h: 'Phones lose their antennas.', p: 'Then their buttons. Everything gets thinner and nothing lasts a week.' },
+      { a: 0.72, b: 0.88, k: 'Today', h: 'We kept all of it.', p: 'It still works, and you are allowed to touch it.' }
     ];
-    var caps = CH.map(function (c2) { var d = mk('div', 'journey__cap'); d.appendChild(mk('b', null, c2.k)); d.appendChild(mk('h3', null, c2.h)); d.appendChild(mk('p', null, c2.p)); track.appendChild(d); return d; });
-    var sun = mk('div', 'journey__sun'), hills = mk('div', 'journey__hills'), end = mk('div', 'journey__end');
-    end.appendChild(mk('b', null, 'Old but Gold')); end.appendChild(mk('p', null, 'Feel the vibes. Our playlist for the road.'));
+    var caps = CH.map(function (c2, i) { var d = mk('div', 'journey__cap' + (i % 2 ? ' journey__cap--r' : '')); d.appendChild(mk('b', null, c2.k)); d.appendChild(mk('h3', null, c2.h)); d.appendChild(mk('p', null, c2.p)); ui.appendChild(d); return d; });
+    var end = mk('div', 'journey__end'); end.appendChild(mk('b', null, 'Old but Gold')); end.appendChild(mk('p', null, 'Feel the vibes. Our playlist for the road.')); end.appendChild(tally);
     var row = mk('div', 'journey__row'), a1 = mk('a', 'journey__btn', 'Listen on Spotify ↗'), a2 = mk('a', 'journey__btn journey__btn--ghost', 'Enter the museum →');
     a1.href = spotify; a1.target = '_blank'; a1.rel = 'noopener'; a2.href = './computer-museum/rooms.html'; row.appendChild(a1); row.appendChild(a2); end.appendChild(row);
-    track.appendChild(sun); track.appendChild(hills); track.appendChild(svg); track.appendChild(end);
-    /* the car: an original 80s wedge coupe in the ribbon's colours */
-    var car = mk('div', 'journey__car'); car.setAttribute('aria-hidden', 'true');
-    car.innerHTML = '<svg viewBox="0 0 250 84" xmlns="' + NS + '"><ellipse cx="125" cy="76" rx="112" ry="6" fill="#ff5ab0" opacity=".35"/>' +
-      '<path d="M8 62 L14 44 L62 39 L100 20 L162 18 L200 36 L236 42 L244 54 L244 64 L8 64 Z" fill="#170f2e"/>' +
-      '<path d="M11 60 L16 46 L63 41 L101 22 L161 20 L199 38 L234 44 L241 54 L241 61 Z" fill="#f3d3a6"/>' +
-      '<path d="M16 46 L63 41 L101 22 L161 20 L165 23 L104 25 L66 44 L17 49 Z" fill="#fff1d6"/>' +
-      '<path d="M104 26 L158 24 L190 38 L94 40 Z" fill="#1d3a5f"/><path d="M104 26 L132 25 L120 39 L94 40 Z" fill="#2f6f9f" opacity=".7"/><path d="M144 24 L150 24 L156 39 L149 39 Z" fill="#f3d3a6"/>' +
-      '<path d="M66 43 L96 29 M72 43 L100 30 M78 43 L104 31 M84 42 L108 32" stroke="#170f2e" stroke-width="2"/>' +
-      '<path d="M12 50 H241 V53 H12 Z" fill="#f08a2a"/><path d="M12 53 H241 V56 H12 Z" fill="#e5512a"/><path d="M12 56 H241 V59 H12 Z" fill="#b0282a"/><path d="M10 59 H242 V64 H10 Z" fill="#170f2e"/>' +
-      '<path d="M232 45 H241 V50 H230 Z" fill="#fff3a8"/><path d="M11 47 H18 V53 H10 Z" fill="#ff3a5a"/><path d="M196 40 H206 V44 H198 Z" fill="#170f2e" opacity=".5"/>' +
-      '<g class="wh" style="transform-origin:58px 64px"><circle cx="58" cy="64" r="15" fill="#170f2e"/><circle cx="58" cy="64" r="9" fill="#cdb8f0"/><path d="M58 55 V73 M49 64 H67 M52 58 L64 70 M64 58 L52 70" stroke="#170f2e" stroke-width="2.5"/><circle cx="58" cy="64" r="3" fill="#f7a918"/></g>' +
-      '<g class="wh" style="transform-origin:190px 64px"><circle cx="190" cy="64" r="15" fill="#170f2e"/><circle cx="190" cy="64" r="9" fill="#cdb8f0"/><path d="M190 55 V73 M181 64 H199 M184 58 L196 70 M196 58 L184 70" stroke="#170f2e" stroke-width="2.5"/><circle cx="190" cy="64" r="3" fill="#f7a918"/></g></svg>';
-    pin.appendChild(stars); pin.appendChild(track); pin.appendChild(car); sec.appendChild(pin); main.appendChild(sec);
-    var wheels = car.querySelectorAll('.wh'), u = 8, vw = 1, vh = 1, trackW = 1, groundX = 0, span = 1, queued = false;
-    /* the ribbon as parallel SVG paths: straight runs and circular arcs, so every stripe keeps its own lane */
-    var PLAN = [['F', 96], ['A', 18, 90], ['F', 6], ['A', 18, -90], ['F', 40], ['A', 15, -360], ['F', 50], ['A', 18, -90], ['F', 10], ['A', 18, 90], ['F', 70], ['A', 18, 90], ['F', 16], ['A', 18, -90], ['G'], ['F', 250]];
-    function build() {
-      vw = sec.clientWidth || innerWidth; vh = innerHeight; u = vh / 100;
-      var bw = 2.3, ds = [], o, i, endX = 0;
-      for (var s = 0; s < COLS.length; s++) { o = (s - 3) * bw; var x = -16, y = 30, th = 0, d = 'M' + (x * u).toFixed(1) + ' ' + ((y + o) * u).toFixed(1);
-        for (i = 0; i < PLAN.length; i++) { var cmd = PLAN[i];
-          if (cmd[0] === 'G') { if (s === 3) groundX = x; }
-          else if (cmd[0] === 'F') { x += Math.cos(th) * cmd[1]; y += Math.sin(th) * cmd[1]; d += ' L' + ((x - Math.sin(th) * o) * u).toFixed(1) + ' ' + ((y + Math.cos(th) * o) * u).toFixed(1); }
-          else { var R = cmd[1], dir = cmd[2] > 0 ? 1 : -1, n = Math.ceil(Math.abs(cmd[2]) / 45), step = cmd[2] / n * Math.PI / 180;
-            for (var k = 0; k < n; k++) { var cx = x - Math.sin(th) * R * dir, cy = y + Math.cos(th) * R * dir; th += step; x = cx + Math.sin(th) * R * dir; y = cy - Math.cos(th) * R * dir;
-              var rr = (R - o * dir) * u; d += ' A' + rr.toFixed(1) + ' ' + rr.toFixed(1) + ' 0 0 ' + (dir > 0 ? 1 : 0) + ' ' + ((x - Math.sin(th) * o) * u).toFixed(1) + ' ' + ((y + Math.cos(th) * o) * u).toFixed(1); } } }
-        ds.push(d); if (s === 3) endX = x; }
-      trackW = Math.max(endX * u, vw * 2); span = trackW - vw;
-      while (svg.firstChild) svg.removeChild(svg.firstChild);
-      svg.setAttribute('width', trackW); svg.setAttribute('height', vh); svg.setAttribute('viewBox', '0 0 ' + trackW + ' ' + vh);
-      ds.forEach(function (d, s) { var p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('fill', 'none'); p.setAttribute('stroke', COLS[s]); p.setAttribute('stroke-width', (bw * u + 0.8).toFixed(1)); svg.appendChild(p); });
-      track.style.width = trackW + 'px'; sec.style.height = (vh + span) + 'px';
-      caps.forEach(function (el, i) { el.style.left = (CH[i].x * u) + 'px'; el.style.top = (CH[i].y * u) + 'px'; });
-      draw();
-    }
+    ui.appendChild(year); ui.appendChild(end); pin.appendChild(fr); pin.appendChild(ui); sec.appendChild(pin); main.appendChild(sec);
+    var ready = false, failed = false, queued = false, mx = 0, my = 0, boostNext = false, lastYear = '', moved = false;
+    addEventListener('message', function (e) { if (e.source !== fr.contentWindow || !e.data) return; if (typeof e.data.museumJourneyScore === 'number') { coin.textContent = e.data.museumJourneyScore + ' / ' + e.data.total; coin.classList.remove('hit'); void coin.offsetWidth; coin.classList.add('hit'); tally.textContent = e.data.museumJourneyScore === e.data.total ? 'All ' + e.data.total + ' gold coins. Nothing gets past you.' : e.data.museumJourneyScore + ' of ' + e.data.total + ' gold coins picked up. Scroll back for the rest.'; }
+      if (e.data.museumJourneyReady) { if (e.data.total) coin.textContent = '0 / ' + e.data.total; ready = true; fr.classList.add('on'); queue(); } if (e.data.museumJourneyFail) { failed = true; sec.classList.add('journey--flat'); fr.remove(); window.dispatchEvent(new Event('resize')); } });
+    pin.addEventListener('pointermove', function (e) { mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; if (e.pointerType === 'mouse') moved = true; queue(); });
+    pin.addEventListener('click', function (e) { if (e.target.closest('a')) return; boostNext = true; queue(); });
     function draw() {
-      queued = false;
-      var r = sec.getBoundingClientRect(), p = clamp(-r.top / span, 0, 1);
+      queued = false; if (failed) return;
+      var vh = innerHeight, r = sec.getBoundingClientRect(), span = sec.offsetHeight - vh, p = clamp(-r.top / span, 0, 1), active = r.bottom > -vh * 0.2 && r.top < vh * 1.2;
       /* pinned by hand (the page's containers clip position:sticky) */
       if (r.top > 0) { pin.style.position = 'absolute'; pin.style.top = '0'; } else if (r.bottom < vh) { pin.style.position = 'absolute'; pin.style.top = span + 'px'; } else { pin.style.position = 'fixed'; pin.style.top = '0'; }
-      if (r.bottom < -vh || r.top > vh * 2) return;
-      var tx = -p * span; track.style.transform = 'translate3d(' + tx + 'px,0,0)'; stars.style.transform = 'translate3d(' + (tx * 0.25) + 'px,0,0)';
-      var gx = (groundX + 8) * u + tx, cx = Math.max(vw * 0.1, gx); car.style.transform = 'translate3d(' + cx + 'px,0,0)'; car.style.opacity = gx < vw * 1.1 ? '1' : '0';
-      var rot = (gx < vw * 0.1 ? -tx : 0) / (2.2 * u) * 57.3; for (var i = 0; i < wheels.length; i++) wheels[i].style.transform = 'rotate(' + rot + 'deg)';
+      if (ready && fr.contentWindow) fr.contentWindow.postMessage({ museumJourney: p, active: active, mx: mx, my: my, steer: moved, boost: boostNext }, '*'); boostNext = false;
+      if (!active) return;
+      caps.forEach(function (el, i) { var c2 = CH[i], o = clamp((p - c2.a) / 0.035, 0, 1) * (1 - clamp((p - c2.b) / 0.035, 0, 1)); el.style.opacity = String(o); el.style.transform = 'translateY(' + ((1 - o) * 24) + 'px)'; el.style.visibility = o > 0 ? 'visible' : 'hidden'; });
+      var eo = clamp((p - 0.92) / 0.05, 0, 1); end.style.opacity = String(eo); end.style.visibility = eo > 0 ? 'visible' : 'hidden'; end.style.transform = 'translateY(' + ((1 - eo) * 30) + 'px)';
+      var NOW = new Date().getFullYear(), YK = [[0, 1987], [0.2, 1989], [0.27, 1990], [0.44, 1999], [0.5, 2000], [0.67, 2009], [0.72, 2015], [0.9, NOW], [1, NOW]], yi = 0; while (yi < YK.length - 2 && p > YK[yi + 1][0]) yi++;
+      var y = String(Math.round(YK[yi][1] + (YK[yi + 1][1] - YK[yi][1]) * clamp((p - YK[yi][0]) / (YK[yi + 1][0] - YK[yi][0]), 0, 1))); if (y !== lastYear) { yNum.textContent = y; lastYear = y; } fill.style.width = (p * 100) + '%';
+      year.style.opacity = String(1 - clamp((p - 0.93) / 0.04, 0, 1));
     }
     function queue() { if (!queued) { queued = true; requestAnimationFrame(draw); } }
-    addEventListener('scroll', queue, { passive: true }); addEventListener('resize', build); build();
+    addEventListener('scroll', queue, { passive: true }); addEventListener('resize', queue); queue();
     setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 300);
   }
 

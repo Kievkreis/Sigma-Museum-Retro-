@@ -177,7 +177,7 @@ try {
   const visitors = [], swayU = { value: 0 };
   getJSON('museum/staffage.json').then((people) => {
     const PL = [ // figure, x, y, what they look at (x, y), tone
-      ['42', -3.35, 1.75, 0.5, 3.2, 0], ['25', 2.7, 2.5, 3.98, 2.45, 0],
+      ['42', -3.35, 1.75, 0.5, 3.2, 0], ['25', 2.9, 1.9, 3.98, 1.9, 0],
       ['50', -6.9, 11.6, -8.4, 11.6, 1], ['04', -6.75, 17.2, -8.4, 17.6, 1], ['11', 3.95, 9.75, 5.4, 9.2, 1], ['52', 3.85, 8.75, 5.4, 9.2, 1], ['36', 0.4, 10.1, 0, 12.0, 1], ['80', -2.75, 15.95, -1.2, 14.0, 1],
       ['67', -3.2, 30.6, -4.6, 30.57, 2], ['99', 3.2, 34.9, 4.6, 34.9, 2], ['40', -7.0, 31.5, -8.2, 31.7, 2], ['92', 7.0, 29.3, 8.2, 29.35, 2], ['17', 1.5, 32.0, 0, 33.9, 2],
       ['59', 3.6, 46.0, 4.9, 46.0, 3], ['15', -3.6, 51.3, -4.9, 51.3, 3], ['01', 2.0, 51.5, 0.6, 49.7, 3]];
@@ -194,6 +194,33 @@ try {
       const sh = new THREE.Mesh(new THREE.CircleGeometry(0.36 * S, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.copy(P3(x, y, 0.012)); sh.renderOrder = 1; scene.add(sh);
       visitors.push({ m, x, y }); BLOCKS.push([x - 0.28, y - 0.28, x + 0.28, y + 0.28]); });
   }).catch(() => {});
+
+  /* ---------- animated people: one rigged low-poly body, seven motion-capture loops (museum/actors.json) ---------- */
+  const actors = [], qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
+  const propM = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, flatShading: true }), glowM = (c) => new THREE.MeshBasicMaterial({ color: c, toneMapped: false });
+  const prop = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.copy(P3(x, y, z)); scene.add(o); return o; };
+  // the karaoke corner of the arcade: a small stage with a neon edge, a microphone, speakers and a lyrics screen
+  { const SX = -5.9, SY = 25.4; prop(new THREE.BoxGeometry(2.7 * S, 0.22 * S, 1.3 * S), new THREE.MeshStandardMaterial({ color: 0x15122a, roughness: 0.5 }), SX, SY, 0.11); prop(new THREE.BoxGeometry(2.76 * S, 0.05 * S, 1.36 * S), glowM(0xff4fa8), SX, SY, 0.02);
+    prop(new THREE.CylinderGeometry(0.1, 0.1, 1.3 * S, 8), propM(0x2a2838), SX - 0.5, SY + 0.42, 0.87); prop(new THREE.SphereGeometry(0.45, 12, 8), propM(0x8a8fa8), SX - 0.5, SY + 0.42, 1.55); prop(new THREE.CylinderGeometry(1.3, 1.3, 0.2, 16), propM(0x2a2838), SX - 0.5, SY + 0.42, 0.235);
+    for (const dx of [-1.75, 1.75]) { prop(new THREE.BoxGeometry(0.5 * S, 0.95 * S, 0.42 * S), propM(0x1a1826), SX + dx, SY - 0.2, 0.475); prop(new THREE.CircleGeometry(1.6, 20), glowM(0x3fd8ff), SX + dx, SY + 0.012, 0.62); prop(new THREE.CircleGeometry(0.9, 16), glowM(0xff4fa8), SX + dx, SY + 0.012, 0.25); }
+    const lyr = tex(512, 288, (g, W, H) => { g.fillStyle = '#0b0f24'; g.fillRect(0, 0, W, H); g.fillStyle = '#ff4fa8'; g.font = '700 54px PixelBold, sans-serif'; g.textAlign = 'center'; g.fillText('KARAOKE', W / 2, 70); g.font = '34px SigmaSans, sans-serif'; g.fillStyle = '#3fd8ff'; g.fillText('♪  never gonna unplug it  ♪', W / 2, 150); g.fillStyle = 'rgba(255,255,255,.45)'; g.fillText('still works, still loud', W / 2, 205); g.fillStyle = '#ffb040'; g.fillRect(96, 240, 190, 8); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(286, 240, 130, 8); });
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(2.4 * S, 1.35 * S), new THREE.MeshBasicMaterial({ map: lyr, toneMapped: false })); scr.position.copy(P3(SX, 24.67, 2.25)); scr.rotation.y = facing(0, 1); scene.add(scr);
+    halo(0xff4fa8, 46, P3(SX - 0.9, SY, 2.0), 0.22); halo(0x3fd8ff, 46, P3(SX + 0.9, SY, 2.0), 0.2); BLOCKS.push([SX - 1.35, 24.65, SX + 1.35, SY + 0.65]);
+    prop(new THREE.BoxGeometry(0.46 * S, 0.44 * S, 0.46 * S), propM(0x3f8f8a), -3.35, 26.38, 0.22); prop(new THREE.CylinderGeometry(0.2 * S, 0.2 * S, 0.44 * S, 14), propM(0xd8603a), 7.3, 31.7, 0.22); } // a seat for the clapping listener, a stool at the arcade cabinet
+  // a boxy dog in the lobby for someone to pet
+  { const dm = propM(0xd9cfbf), DX = 2.1, DY = 4.55; prop(new THREE.BoxGeometry(0.2 * S, 0.22 * S, 0.5 * S), dm, DX, DY, 0.34); prop(new THREE.BoxGeometry(0.17 * S, 0.17 * S, 0.2 * S), dm, DX, DY - 0.32, 0.5); prop(new THREE.BoxGeometry(0.1 * S, 0.08 * S, 0.12 * S), dm, DX, DY - 0.45, 0.47);
+    for (const [ax, ay] of [[-0.07, -0.18], [0.07, -0.18], [-0.07, 0.18], [0.07, 0.18]]) prop(new THREE.BoxGeometry(0.06 * S, 0.24 * S, 0.06 * S), dm, DX + ax, DY + ay, 0.12); prop(new THREE.BoxGeometry(0.04 * S, 0.16 * S, 0.04 * S), dm, DX, DY + 0.28, 0.5).rotation.x = -0.6; BLOCKS.push([DX - 0.2, DY - 0.5, DX + 0.2, DY + 0.35]); }
+  getJSON('museum/actors.json').then((AD) => {
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(AD.mesh.p, 3)); geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(AD.mesh.si, 4)); geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(AD.mesh.sw, 4)); geo.setIndex(AD.mesh.i); geo.computeVertexNormals();
+    const TONE = [0xd9cfbf, 0xd6ccbc, 0xb9b2d8, 0xe6e2da];
+    function actor(anim, x, y, z, fx, fy, tone, size, path) { const A = AD.anims[anim]; if (!A) return;
+      const bones = AD.bones.map((b) => { const bn = new THREE.Bone(); bn.position.fromArray(b.pos); bn.quaternion.fromArray(b.q); return bn; }); AD.bones.forEach((b, i) => { if (b.p >= 0) bones[b.p].add(bones[i]); });
+      const mesh = new THREE.SkinnedMesh(geo, new THREE.MeshStandardMaterial({ color: TONE[tone], roughness: 0.92, flatShading: true, envMapIntensity: 0.5 })); mesh.add(bones[0]); mesh.scale.setScalar(0.01 * S * (size || 1)); mesh.position.copy(P3(x, y, z)); mesh.rotation.y = facing(fx, fy); mesh.frustumCulled = false; scene.add(mesh); mesh.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(bones));
+      const sh = new THREE.Mesh(new THREE.CircleGeometry(0.38 * S, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.copy(P3(x, y, z + 0.012)); sh.renderOrder = 1; scene.add(sh);
+      actors.push({ mesh, bones, A, x, y, z, t0: actors.length * 1.37, path, dir: 1, sh }); if (!path) BLOCKS.push([x - 0.3, y - 0.3, x + 0.3, y + 0.3]); }
+    actor('Singing', -6.4, 25.45, 0.22, 0, 1, 2, 1); actor('Hip_Hop_Dancing', -5.1, 25.4, 0.22, 0, 1, 2, 0.97); actor('Sitting_Clap', -3.35, 26.38, 0.0, -1, -0.4, 2, 1); actor('Excited', -4.45, 26.75, 0, -0.6, -1, 2, 0.95);
+    actor('Pilot_Flips_Switches', 7.3, 31.7, 0, 1, 0, 2, 1); actor('Petting_Animal', 2.1, 3.75, 0, 0, 1, 0, 0.98); actor('Female_Walk', -6, 7.55, 0, 1, 0, 1, 0.96, { x0: -6.2, x1: 6.2, y: 7.55, v: 1.05 });
+  }).catch((e) => console.error(e));
 
   /* ---------- walking ---------- */
   const pos = new THREE.Vector2(0, 1.6), keys = {}; let yaw = 0, pitch = -0.04, walkT = 0, wheel = 0, goal = null, busy = true, cur = -1;
@@ -269,6 +296,11 @@ try {
       const hi = hallAt(pos.y), H = HALLS[hi];
       if (hi !== cur) { cur = hi; $('roomName').textContent = H.name; $('roomYears').textContent = H.years; [...$('dots').children].forEach((b, k) => b.setAttribute('aria-current', String(k === hi - 1))); }
       const kk = Math.min(1, dt * 2.5); hemi.color.lerp(cA.set(H.hemi[0]), kk); hemi.groundColor.lerp(cB.set(H.hemi[1]), kk); hemi.intensity += (H.hemi[2] - hemi.intensity) * kk; key.color.lerp(cA.set(H.key[0]), kk); key.intensity += (H.key[1] - key.intensity) * kk;
+      for (const a of actors) { const near = Math.hypot(a.x - pos.x, a.y - pos.y) < 24; a.mesh.visible = a.sh.visible = near; if (!near) continue;
+        const F = a.A.frames, tt = (now + a.t0) / a.A.dt, i0 = Math.floor(tt) % (F.length - 1), k = tt - Math.floor(tt), f0 = F[i0], f1 = F[i0 + 1];
+        a.bones[0].position.set(f0[0] + (f1[0] - f0[0]) * k, f0[1] + (f1[1] - f0[1]) * k, f0[2] + (f1[2] - f0[2]) * k);
+        for (let b = 0; b < a.bones.length; b++) { const o = 3 + b * 4; qa.set(f0[o], f0[o + 1], f0[o + 2], f0[o + 3]); qb.set(f1[o], f1[o + 1], f1[o + 2], f1[o + 3]); a.bones[b].quaternion.slerpQuaternions(qa, qb, k); }
+        if (a.path) { a.x += a.dir * a.path.v * dt; if (a.x > a.path.x1) { a.x = a.path.x1; a.dir = -1; } else if (a.x < a.path.x0) { a.x = a.path.x0; a.dir = 1; } a.mesh.position.copy(P3(a.x, a.path.y, 0)); a.sh.position.copy(P3(a.x, a.path.y, 0.012)); a.mesh.rotation.y = facing(a.dir, 0); } }
       swayU.value = now; for (const v of visitors) v.m.visible = Math.hypot(v.x - pos.x, v.y - pos.y) < 26;
       for (const it of exhibits) { const d = Math.hypot(it.sp.x - pos.x, it.sp.y - pos.y); it.slot.visible = d < 24; if (d < 11) { if (it.ex.tick) it.ex.tick(now, dt); for (const s of it.ex.screens) s.update(now); } }
     }

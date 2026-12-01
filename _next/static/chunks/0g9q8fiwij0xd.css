@@ -82,18 +82,6 @@ html{-webkit-text-size-adjust:100%;line-height:1.15}body{margin:0}main{display:b
 .reel__count{min-width:96px;text-align:center;font-size:22px}
 @media (prefers-reduced-motion:reduce){.reel__item,.reel__item img{transition:none}}
 
-/* The door: pixel street scene that leads to the 3D museum */
-.door{position:relative;display:block;height:100vh;overflow:hidden;background:#1c1422;border-top:6px solid #261b16;border-bottom:6px solid #261b16}
-.door__scene{position:absolute;left:0;bottom:0;display:block;width:100%;container-type:inline-size;text-decoration:none!important;color:#261b16}
-.door__scene canvas{display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges}
-.door__sign{position:absolute;left:72.9%;top:16.5%;width:24%;transform:translateX(-50%);text-align:center;line-height:1;pointer-events:none}
-.door__sign b{display:block;font-family:PixelBold,system-ui,sans-serif;font-weight:400;font-size:2.5cqw;color:#f7a918;text-shadow:0 0 1.2cqw rgba(247,169,24,.8)}
-.door__sign i{display:block;margin-top:.5cqw;font-style:normal;font-family:PixelMono,system-ui,sans-serif;font-size:1.15cqw;color:#8fe06a;text-shadow:0 0 .8cqw rgba(120,230,90,.9)}
-.door__tip{position:absolute;left:72.9%;top:35.5%;transform:translateX(-50%);white-space:nowrap;background:#e9d1b2;color:#261b16;border:2px solid #261b16;box-shadow:4px 4px 0 #261b16;font-family:PixelMono,system-ui,sans-serif;font-size:clamp(14px,1.5cqw,20px);padding:6px 14px;animation:doorTip 1.2s steps(2) infinite}
-.door__tip::after{content:"";position:absolute;left:50%;top:100%;margin-left:-6px;border:6px solid transparent;border-top-color:#261b16}
-.door__scene:hover .door__tip,.door__scene:focus-visible .door__tip{background:#f7a918}
-@keyframes doorTip{50%{transform:translateX(-50%) translateY(-6px)}}
-@media (prefers-reduced-motion:reduce){.door__tip{animation:none}}
 
 /* Screensaver after a minute of doing nothing */
 #saver{position:fixed;inset:0;z-index:9500;background:#000;display:none}
@@ -119,10 +107,6 @@ html{-webkit-text-size-adjust:100%;line-height:1.15}body{margin:0}main{display:b
 .jump__in em{font-style:normal;font-family:PixelMono,ui-monospace,monospace;font-size:clamp(12px,1.2vw,16px);opacity:.75}
 @media (prefers-reduced-motion:reduce){#jump,#hero3d{display:none!important}}
 
-/* speech bubbles in the queue */
-.door__say{position:absolute;z-index:2;transform:translate(-50%,-100%);max-width:min(30cqw,300px);background:#fff;color:#261b16;border:2px solid #261b16;box-shadow:3px 3px 0 #261b16;font-family:PixelMono,system-ui,sans-serif;font-size:clamp(12px,1.25cqw,17px);line-height:1.3;padding:6px 10px;pointer-events:none;display:none}
-.door__say::after{content:"";position:absolute;left:50%;top:100%;margin-left:-6px;border:6px solid transparent;border-top-color:#261b16}
-.door__hint{position:absolute;left:16px;bottom:14px;font-family:PixelMono,system-ui,sans-serif;font-size:clamp(11px,1.1cqw,15px);color:#e9d1b2;opacity:.75;pointer-events:none}
 
 /* The journey: replaces the green playlist panel */
 .panel--green{display:none!important}
@@ -163,4 +147,43 @@ html{-webkit-text-size-adjust:100%;line-height:1.15}body{margin:0}main{display:b
 .journey--flat{height:100vh}
 .journey--flat .journey__end{opacity:1!important;visibility:visible!important;transform:none!important}
 .journey--flat .journey__cap,.journey--flat .journey__year{display:none}
+
+/* The entrance: a rendered street (Blender) with 3D visitors */
+.door{position:relative;display:block;height:100vh;min-height:520px;overflow:hidden;background:#1c1422}
+.door__scene{position:absolute;inset:0;display:block;text-decoration:none!important;color:#261b16}
+.door__scene canvas{display:block;width:100%;height:100%}
+.door--person .door__scene{cursor:help}
+.door__tip{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;animation:doorTip 2.6s ease-in-out infinite}
+.door__tip::after{content:"\2192";margin-left:.5em}
+@keyframes doorTip{50%{transform:translate(-50%,-50%) translateY(-5px)}}
+.door__say{position:absolute;z-index:2;transform:translate(-50%,-100%) scale(.9);transform-origin:50% 100%;width:max-content;max-width:min(300px,70vw);background:linear-gradient(#fff,#f3efe8);color:#261b16;border:1px solid rgba(38,27,22,.35);border-radius:16px;box-shadow:0 1px 0 #fff inset,0 10px 28px rgba(10,5,30,.45);font-family:var(--ui-font);font-size:clamp(14px,1.25vw,17px);line-height:1.3;padding:10px 16px;text-align:center;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
+.door__say.on{opacity:1;transform:translate(-50%,-100%) scale(1)}
+.door__say::after{content:"";position:absolute;left:50%;top:100%;margin-left:-8px;border:8px solid transparent;border-top-color:#f3efe8}
+.door__hint{position:absolute;left:18px;bottom:16px;font-family:var(--ui-font);font-size:clamp(12px,1.05vw,15px);color:#fff;background:rgba(20,12,40,.55);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:6px 14px;backdrop-filter:blur(8px);pointer-events:none}
+@media (prefers-reduced-motion:reduce){.door__tip{animation:none}.door__say{transition:none}}
+
+/* UI refresh: glossy early-2000s controls instead of hard 8-bit boxes */
+:root{--ui-font:SigmaSans,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.door__tip,.journey__btn,.reel__bar button,.button.button--primary{font-family:var(--ui-font)!important;font-weight:400;letter-spacing:.01em;line-height:1.2;color:#2a1708!important;border:1px solid #a85a06!important;border-radius:999px!important;background:linear-gradient(#ffe3a3 0%,#fbbd45 46%,#f29d17 54%,#f7b638 100%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -6px 10px rgba(255,236,170,.35),0 1px 2px rgba(0,0,0,.35),0 8px 20px rgba(20,10,30,.28)!important;text-shadow:0 1px 0 rgba(255,255,255,.5);padding:.62em 1.35em!important;text-decoration:none!important;transition:transform .15s,filter .15s,box-shadow .15s}
+.door__tip{font-size:clamp(15px,1.35vw,20px)}
+.journey__btn:hover,.reel__bar button:hover,.button.button--primary:hover,.door__scene:hover .door__tip,.door__scene:focus-visible .door__tip{filter:brightness(1.07) saturate(1.08);background:linear-gradient(#ffe9b5 0%,#fcc65a 46%,#f4a626 54%,#f9be4a 100%)!important}
+.journey__btn:active,.reel__bar button:active,.button.button--primary:active{transform:translateY(1px);box-shadow:inset 0 2px 5px rgba(90,40,0,.45),0 1px 1px rgba(0,0,0,.3)!important}
+.journey__btn--ghost{color:#fff!important;border-color:rgba(255,255,255,.55)!important;background:linear-gradient(rgba(255,255,255,.28),rgba(255,255,255,.08) 50%,rgba(255,255,255,.02) 52%,rgba(255,255,255,.14))!important;text-shadow:0 1px 2px rgba(0,0,0,.5);backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 20px rgba(0,0,0,.35)!important}
+.journey__btn--ghost:hover{background:linear-gradient(rgba(255,255,255,.4),rgba(255,255,255,.14) 50%,rgba(255,255,255,.06) 52%,rgba(255,255,255,.22))!important}
+.reel__bar button{min-width:48px;min-height:44px;font-size:17px}
+.reel__item{border:0!important;border-radius:14px}
+.reel__item.on{box-shadow:0 22px 50px rgba(38,27,22,.38),0 2px 6px rgba(38,27,22,.3)!important}
+.reel__tag{border:0!important;border-radius:999px;font-family:var(--ui-font)!important;padding:4px 12px!important;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.journey__cap{border-radius:18px;border:1px solid rgba(255,255,255,.16)!important;border-left:1px solid rgba(255,255,255,.16)!important;background:linear-gradient(rgba(30,20,60,.72),rgba(11,15,36,.78))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 18px 40px rgba(0,0,0,.4);backdrop-filter:blur(12px)}
+.journey__cap b{border-radius:999px;padding:.25em .7em .3em!important}
+.journey__cap p{font-family:var(--ui-font)}
+.journey__coins{border-radius:999px;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 4px 12px rgba(0,0,0,.35)!important;background:linear-gradient(#ffe08a,#ffc83a 55%,#f0a91c)!important}
+.journey__year span{font-family:var(--ui-font)!important;font-size:14px!important;letter-spacing:.02em!important}
+.journey__year i{border-radius:999px;overflow:hidden;height:8px!important}
+/* the commercials panel is switched off: its video no longer plays */
+.panel.panel-first{display:none!important}
+/* only one panel is left in the stuff box, so it no longer scrolls sideways */
+.pin-spacer:has(>#stuff){width:100%!important;max-width:100%!important;height:auto!important;padding:0!important;display:block!important}
+#stuff{position:relative!important;inset:auto!important;width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;transform:none!important}
+#stuff>.panel{transform:none!important;width:100%!important;flex:none}
 /*</museum-custom>*/

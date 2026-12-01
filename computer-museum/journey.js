@@ -78,10 +78,10 @@ try {
   }
   // photos from the real museum on roadside boards
   { const photos = ['4Q4A0457', '4Q4A0470', '4Q4A0495', '4Q4A0507', '4Q4A0518', '4Q4A0533', '4Q4A0541', '4Q4A0553', '4Q4A0563', '4Q4A0499'], tl = new THREE.TextureLoader(), white = lit('#f3ead8'), pole = mat(0x1a1040);
-    photos.forEach((n, i) => { const t = 0.245 + i * 0.058 + (i % 2) * 0.012, side = (i % 2 ? -1 : 1) * 6.2, g = new THREE.Group(); box(g, 5.2, 4.0, 0.16, white, 0, 0, 0); box(g, 0.22, 7, 0.22, pole, 0, -5.4, -0.1);
+    photos.forEach((n, i) => { if (i % 2) return; const t = 0.26 + i * 0.062, side = (i % 4 ? -1 : 1) * 9.5, g = new THREE.Group(); g.scale.setScalar(2.1); box(g, 5.2, 4.0, 0.16, white, 0, 0, 0); box(g, 0.22, 7, 0.22, pole, 0, -5.4, -0.1);
       const pic = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 3.2), new THREE.MeshBasicMaterial({ color: 0x2a2038 })); pic.position.set(0, 0.2, 0.09); g.add(pic);
       tl.load('../api/media/file/' + n + '.webp', (tx) => { tx.colorSpace = THREE.SRGBColorSpace; const a = tx.image.width / tx.image.height, want = 4.8 / 3.2; if (a > want) { tx.repeat.x = want / a; tx.offset.x = (1 - tx.repeat.x) / 2; } else { tx.repeat.y = a / want; tx.offset.y = (1 - tx.repeat.y) / 2; } pic.material.map = tx; pic.material.color.set(0xffffff); pic.material.needsUpdate = true; }, undefined, () => {});
-      place(g, t, side, 5.2); g.rotateY(side > 0 ? -0.45 : 0.45); g.rotateZ((i % 3 - 1) * 0.04); }); }
+      place(g, t, side, 9.5); g.rotateY(side > 0 ? -0.5 : 0.5); g.rotateZ((i % 3 - 1) * 0.04); }); }
   // boost pads: drive over the arrows
   const pads = [], padT = tex(128, 256, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 16; g.lineJoin = 'miter'; for (let k = 0; k < 3; k++) { g.globalAlpha = 0.45 + k * 0.25; g.beginPath(); g.moveTo(16, 236 - k * 78); g.lineTo(64, 188 - k * 78); g.lineTo(112, 236 - k * 78); g.stroke(); } });
   [[0.125, -1], [0.285, 0], [0.43, 1], [0.555, -1], [0.68, 0], [0.775, 1], [0.925, 0]].forEach(([t, l]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 3.4), new THREE.MeshBasicMaterial({ map: padT, color: 0x7fd6ff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
@@ -114,11 +114,17 @@ try {
       for (let k = 0; k < 9; k++) box(g, 0.7, 0.42, 0.1, mat(0xc9ccd4), -0.95 + (k % 3) * 0.95, -1.5 - (k / 3 | 0) * 0.62, 0.27); box(g, 0.3, 9, 0.3, mat(0x1a1040), 0, -7.8, 0);
       place(g, 0.625 + i * 0.03, (i % 2 ? -1 : 1) * 7.5, 6.5); g.rotateY((i % 2 ? 1 : -1) * 0.55); }); }
   // today: a pixel city on both sides of the last straight
+  const beams = [];
   { const winT = (c) => { const t = tex(64, 128, (x, w, h) => { x.fillStyle = '#120a2c'; x.fillRect(0, 0, w, h); for (let yy = 4; yy < h; yy += 8) for (let xx = 4; xx < w; xx += 8) { const v = rnd(); if (v > 0.45) { x.fillStyle = v > 0.9 ? '#7fd6ff' : v > 0.8 ? '#ff5fa8' : c; x.fillRect(xx, yy, 4, 5); } } }); t.magFilter = THREE.NearestFilter; return t; };
     const tx = [winT('#ffd98a'), winT('#f08a2a'), winT('#f3d3a6')];
     for (let i = 0; i < 46; i++) { const side = i % 2 ? 1 : -1, w = 12 + rnd() * 14, h = 26 + rnd() * 80, x = side * (40 + rnd() * 95), z = -1050 - rnd() * 330;
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), new THREE.MeshBasicMaterial({ map: tx[i % 3] })); m.position.set(x, -14 + h / 2, z); scene.add(m);
-      if (i % 4 === 0) { const a = box(scene, 0.4, 9, 0.4, lit('#ff2a4a'), x, -14 + h + 4.5, z); a.userData.b = 1; } } }
+      let top = -14 + h; if (i % 3 !== 1) { const h2 = h * (0.2 + rnd() * 0.25), m2 = new THREE.Mesh(new THREE.BoxGeometry(w * 0.66, h2, w * 0.66), m.material); m2.position.set(x, top + h2 / 2, z); scene.add(m2); top += h2; }
+      if (i % 4 === 0) { box(scene, 0.4, 9, 0.4, mat(0x1a1040), x, top + 4.5, z); box(scene, 0.9, 0.9, 0.9, lit('#ff2a4a'), x, top + 9.2, z); const hb = glow(0xff2a4a, 9, 0.7); hb.position.set(x, top + 9.2, z); scene.add(hb); }
+      if (i % 5 === 2) { const words = ['ARCADE', 'HI-FI', 'OPEN 24H', '1UP', 'RETRO', 'SIGMA'], wd = words[(i / 5 | 0) % words.length], col = ['#ff4fa8', '#3fd8ff', '#ffb040', '#5cff8a'][(i / 5 | 0) % 4];
+        const st2 = tex(512, 128, (g2, W2, H2) => { g2.fillStyle = '#0b0f24'; g2.fillRect(0, 0, W2, H2); g2.fillStyle = col; g2.shadowColor = col; g2.shadowBlur = 18; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.font = '700 78px PixelBold, monospace'; g2.fillText(wd, W2 / 2, H2 / 2 + 4); });
+        const sgn = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.9, w * 0.225), new THREE.MeshBasicMaterial({ map: st2, toneMapped: false })); sgn.position.set(x - side * (w / 2 + 0.15), -14 + h * 0.62, z); sgn.rotation.y = -side * Math.PI / 2; scene.add(sgn); } }
+    for (const [sx, sz] of [[-70, -1150], [75, -1260]]) { const beam = new THREE.Mesh(new THREE.ConeGeometry(14, 260, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xcfd8ff, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.geometry.translate(0, -130, 0); beam.rotation.x = Math.PI; const pv = new THREE.Group(); pv.add(beam); pv.position.set(sx, -14, sz); scene.add(pv); beams.push(pv); } }
 
   /* ---------- gold coins to pick up by steering ---------- */
   const coins = [], LANE = 1.45, coinM = new THREE.MeshStandardMaterial({ color: 0xffc83a, metalness: 1, roughness: 0.22, emissive: 0x7a4a00, envMapIntensity: 2.5 });
@@ -200,6 +206,7 @@ try {
     camera.fov = s.fov * (camera.aspect < 1 ? 1.3 : 1) + boost * 9 + speed * 3; camera.updateProjectionMatrix();
     sun.position.set(0, 170, -3000); sun.quaternion.copy(camera.quaternion); sunGlow.position.copy(sun.position);
     sky.position.copy(camera.position); for (const o of spinners) o.rotateY(dt * 0.6);
+    beams.forEach((b, i) => { b.rotation.z = Math.sin(now * 0.35 + i * 2) * 0.5; b.rotation.x = Math.cos(now * 0.27 + i) * 0.35; });
     for (const f of floaters) { f.spin.rotation.y += dt * 0.5; f.spin.position.y = Math.sin(now * 1.3 + f.t * 50) * 0.35; if (Math.abs(f.t - t) < 0.06) { if (f.ex.tick) f.ex.tick(now, dt); for (const sc of f.ex.screens) sc.update(now); } }
     for (const pd of pads) { if (pd.hit > 0) pd.hit -= dt; pd.m.material.opacity = 0.55 + 0.4 * Math.abs(Math.sin(now * 3 + pd.t * 40)); if (pd.hit <= 0 && Math.abs(t - pd.t) < 0.004 && Math.abs(lane - pd.lane) < 0.85) { pd.hit = 2; boost = 1; parent.postMessage({ museumJourneyPad: true }, '*'); } }
     for (let i = 0; i < rings.length; i++) rings[i].scale.setScalar(1 + Math.sin(now * 2.2 - i * 0.7) * 0.035);

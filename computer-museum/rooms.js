@@ -131,6 +131,32 @@ try {
       const fr = new THREE.Mesh(new THREE.BoxGeometry(fw + 0.8, fh + 0.8, 0.3), new THREE.MeshBasicMaterial({ color: 0x1a110c })), pic = new THREE.Mesh(new THREE.PlaneGeometry(fw, fh), new THREE.MeshBasicMaterial({ map: tx, color: 0xd8d0c4 }));
       fr.position.copy(P3(f.x + f.fx * 0.016, f.y + f.fy * 0.016, f.z)); fr.rotation.y = facing(f.fx, f.fy); pic.position.copy(P3(f.x + f.fx * 0.034, f.y + f.fy * 0.034, f.z)); pic.rotation.y = fr.rotation.y; scene.add(fr, pic); }, undefined, () => {}); }
 
+  /* ---------- on the walls: photos from the real museum under picture lights, and short wall texts ---------- */
+  const barM = new THREE.MeshBasicMaterial({ color: 0xffe6b8, toneMapped: false }), frameM = new THREE.MeshBasicMaterial({ color: 0x1a110c }), mountM = new THREE.MeshBasicMaterial({ color: 0xe9e2d4 });
+  const washT = tex(64, 64, (g) => { const r = g.createRadialGradient(32, 0, 0, 32, 0, 60); r.addColorStop(0, 'rgba(255,225,170,.75)'); r.addColorStop(1, 'rgba(255,225,170,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
+  function hang(file, x, y, z, fx, fy, w, ratio) {
+    const g = new THREE.Group(), fw = w * S, fh = fw / (ratio || 1.5);
+    const fr = new THREE.Mesh(new THREE.BoxGeometry(fw + 1.3, fh + 1.3, 0.28), frameM), mt = new THREE.Mesh(new THREE.PlaneGeometry(fw + 0.9, fh + 0.9), mountM); mt.position.z = 0.15;
+    const pic = new THREE.Mesh(new THREE.PlaneGeometry(fw, fh), new THREE.MeshBasicMaterial({ color: 0x3a3340 })); pic.position.z = 0.17;
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(fw * 0.55, 0.14, 0.5), barM); bar.position.set(0, fh / 2 + 1.5, 0.5);
+    const wash = new THREE.Mesh(new THREE.PlaneGeometry(fw * 1.5, fh * 1.25), new THREE.MeshBasicMaterial({ map: washT, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); wash.position.set(0, fh / 2 + 1.4 - fh * 0.62, 0.19); wash.renderOrder = 3;
+    g.add(fr, mt, pic, bar, wash); g.position.copy(P3(x + fx * 0.02, y + fy * 0.02, z)); g.rotation.y = facing(fx, fy); scene.add(g);
+    loader.load('../api/media/file/' + file + '.webp', (tx) => { tx.colorSpace = THREE.SRGBColorSpace; const a = tx.image.width / tx.image.height, want = ratio || 1.5; if (a > want) { tx.repeat.x = want / a; tx.offset.x = (1 - tx.repeat.x) / 2; } else { tx.repeat.y = a / want; tx.offset.y = (1 - tx.repeat.y) / 2; } pic.material.map = tx; pic.material.color.set(0xe6ded2); pic.material.needsUpdate = true; }, undefined, () => {});
+  }
+  function wallText(head, lines, x, y, z, fx, fy, w, dark) {
+    const W = 768, H = 150 + lines.length * 62, t = tex(W, H, (g) => { g.clearRect(0, 0, W, H); g.fillStyle = dark ? '#f3ead8' : '#261b16'; g.font = '700 64px PixelBold, sans-serif'; g.fillText(head, 8, 70); g.fillStyle = '#f7a918'; g.fillRect(8, 96, 120, 8); g.fillStyle = dark ? 'rgba(243,234,216,.85)' : 'rgba(38,27,22,.85)'; g.font = '38px SigmaSans, system-ui, sans-serif'; lines.forEach((l, i) => g.fillText(l, 8, 170 + i * 62)); });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w * S, w * S * H / W), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); m.position.copy(P3(x + fx * 0.02, y + fy * 0.02, z)); m.rotation.y = facing(fx, fy); m.renderOrder = 2; scene.add(m);
+  }
+  // lobby: a salon hang on the right wall, a welcome by the doorway
+  [['4Q4A0457', 1.0, 2.25, 1.25], ['4Q4A0470', 2.45, 2.45, 1.0], ['4Q4A0495', 3.65, 2.15, 1.15], ['4Q4A0507', 2.45, 1.45, 1.0], ['4Q4A0518', 4.95, 2.3, 1.1]].forEach(([f, y, z, w]) => hang(f, 3.98, y, z, -1, 0, w));
+  wallText('Welcome', ['29 machines that changed', 'how we work, play and talk.', 'Walk in. Touch everything.'], -2.75, 5.99, 1.75, 0, -1, 1.9, false);
+  // first hall: big photographs either side of both doorways, and what the room is about
+  hang('4Q4A0533', -5.2, 6.36, 2.2, 0, 1, 2.3); hang('4Q4A0541', 5.2, 6.36, 2.2, 0, 1, 2.3); hang('4Q4A0553', -5.0, 20.34, 2.2, 0, -1, 2.4); hang('4Q4A0563', 3.3, 20.34, 2.3, 0, -1, 1.6);
+  wallText('The beige age', ['Computers arrive on desks,', 'heavy, loud and very beige.', 'A megabyte is a luxury.'], -2.6, 6.36, 2.3, 0, 1, 1.9, true);
+  wallText('1977 — 1989', ['Ten machines, from pocket', 'calculators to the IBM PS/2.'], 2.6, 6.36, 2.45, 0, 1, 1.9, true);
+  // last hall: photographs between the banners
+  hang('4Q4A0499', -7.98, 43.6, 2.3, 1, 0, 1.9); hang('4Q4A0508', 7.98, 43.6, 2.3, -1, 0, 1.9); hang('4Q4A0525', -7.98, 53.4, 2.3, 1, 0, 1.9); hang('4Q4A0540', 7.98, 53.4, 2.3, -1, 0, 1.9);
+
   /* ---------- walking ---------- */
   const pos = new THREE.Vector2(0, 1.6), keys = {}; let yaw = 0, pitch = -0.04, walkT = 0, wheel = 0, goal = null, busy = true, cur = -1;
   const marker = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.3, 32), new THREE.MeshBasicMaterial({ color: 0xf7a918, toneMapped: false, transparent: true, opacity: 0.9, depthTest: false })); marker.rotation.x = -Math.PI / 2; marker.visible = false; marker.renderOrder = 6; scene.add(marker);
@@ -198,6 +224,8 @@ try {
       const stuck = !free(pos.x, pos.y); // never trap the visitor: from a blocked spot every step is allowed until they are out
       if (dx && (stuck || free(pos.x + dx, pos.y))) { pos.x += dx; movedNow = true; }
       if (dy && (stuck || free(pos.x, pos.y + dy))) { pos.y += dy; movedNow = true; }
+      else if (dy && Math.abs(pos.x) < 4.5 && GATES.some((g) => Math.abs(pos.y + Math.sign(dy) * 0.6 - g) < 1.5)) { // heading for a doorway but a little off-centre: slide into it
+        const sx = -Math.sign(pos.x) * Math.min(Math.abs(pos.x), Math.abs(dy) * 1.4); if (sx && free(pos.x + sx, pos.y)) { pos.x += sx; movedNow = true; } }
       if (movedNow) walkT += dt; else if (goal && (dx || dy)) { goal = route.shift() || null; if (!goal) marker.visible = false; }
       if (pos.y < -0.95) { busy = true; location.href = '../index.html#door'; }
       const hi = hallAt(pos.y), H = HALLS[hi];

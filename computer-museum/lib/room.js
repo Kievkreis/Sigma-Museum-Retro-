@@ -39,9 +39,9 @@ function createRoom(canvas, { thumb = null, onChange = () => {} } = {}) {
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  const BG = 0x221b18;
+  const BG = 0xd8d4ce; // a clean, light studio backdrop
   scene.background = new THREE.Color(BG);
-  scene.fog = new THREE.FogExp2(BG, 0.016);
+  scene.fog = new THREE.FogExp2(BG, 0.012);
 
   const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.1, 200);
   const controls = new OrbitControls(camera, canvas);
@@ -51,7 +51,7 @@ function createRoom(canvas, { thumb = null, onChange = () => {} } = {}) {
   controls.enabled = !thumb;
 
   // lights: the gallery rig, fixed on the exhibit at the origin
-  scene.add(new THREE.HemisphereLight(0xfff0dc, 0x2a1f1a, 0.6));
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x9a948c, 0.95));
   const key = new THREE.DirectionalLight(0xfff1e2, 2.3);
   key.castShadow = true;
   key.shadow.mapSize.set(Q.shadowMap, Q.shadowMap);
@@ -62,7 +62,7 @@ function createRoom(canvas, { thumb = null, onChange = () => {} } = {}) {
   const fill = new THREE.DirectionalLight(0xffd9b0, 0.55);
   fill.position.set(6, 4, 4); fill.target.position.set(0, 1, 0);
   scene.add(fill, fill.target);
-  const warm = new THREE.PointLight(0xffa860, 380, 60, 2);
+  const warm = new THREE.PointLight(0xffe0c0, 160, 60, 2);
   warm.position.set(7, 9, -4);
   scene.add(warm);
   const KEY_DIR = key.position.clone().normalize();
@@ -79,7 +79,7 @@ function createRoom(canvas, { thumb = null, onChange = () => {} } = {}) {
   /* ---------------- floor: studio cove + mirror + rainbow band (museum.html, one exhibit wide) ---------------- */
   const FLOOR_W = 320, FRONT = 60, BEND_Z = -6, R = 7, WALL_H = 60;
   const mirror = new Reflector(new THREE.PlaneGeometry(FLOOR_W, FRONT - BEND_Z), {
-    clipBias: 0.003, textureWidth: innerWidth * DPR * MIRROR_RES, textureHeight: innerHeight * DPR * MIRROR_RES, color: 0x5e5048,
+    clipBias: 0.003, textureWidth: innerWidth * DPR * MIRROR_RES, textureHeight: innerHeight * DPR * MIRROR_RES, color: 0x8f8a84,
   });
   mirror.rotation.x = -Math.PI / 2;
   mirror.position.set(0, 0, (FRONT + BEND_Z) / 2);
@@ -93,7 +93,7 @@ function createRoom(canvas, { thumb = null, onChange = () => {} } = {}) {
     const arcEnd = flatLen + R * Math.PI / 2;
     for (let k = 1; k <= 10; k++) { const y = R + (WALL_H - R) * k / 10; push(BEND_Z - R, y, arcEnd + y - R); }
     const NX = 2, pos = [], uv = [], col = [], idx = [];
-    const shade = (p) => 1 - THREE.MathUtils.smoothstep(p.s, flatLen - 4, flatLen + R * 0.8);
+    const shade = (p) => 1 - 0.1 * THREE.MathUtils.smoothstep(p.s, flatLen - 4, flatLen + R * 0.8);
     const alpha = (p) => 0.86 + 0.14 * THREE.MathUtils.clamp((p.s - flatLen) / (R * 1.2), 0, 1);
     prof.forEach((p) => {
       for (let i = 0; i <= NX; i++) {
@@ -113,8 +113,7 @@ function createRoom(canvas, { thumb = null, onChange = () => {} } = {}) {
     geo.setIndex(idx); geo.computeVertexNormals();
     const c = document.createElement('canvas'); c.width = c.height = 128;
     const g = c.getContext('2d');
-    g.fillStyle = '#2a211d'; g.fillRect(0, 0, 128, 128);
-    g.fillStyle = '#5a4a3f'; g.fillRect(0, 0, 128, 4); g.fillRect(0, 0, 4, 128);
+    g.fillStyle = '#d2cdc6'; g.fillRect(0, 0, 128, 128); // plain floor: no grid lines
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(Q.aniso, renderer.capabilities.getMaxAnisotropy());
     const cove = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
@@ -130,8 +129,7 @@ function createRoom(canvas, { thumb = null, onChange = () => {} } = {}) {
     bt.colorSpace = THREE.SRGBColorSpace; bt.magFilter = THREE.NearestFilter;
     const band = new THREE.Mesh(new THREE.PlaneGeometry(FLOOR_W, 3.2),
       new THREE.MeshStandardMaterial({ map: bt, roughness: 0.4, metalness: 0.05, transparent: true, opacity: 0.92 }));
-    band.rotation.x = -Math.PI / 2; band.position.set(0, 0.004, -3.6); band.receiveShadow = true;
-    scene.add(band);
+    band.rotation.x = -Math.PI / 2; band.position.set(0, 0.004, -3.6); band.receiveShadow = true; // the striped band is no longer shown
   }
 
   /* ---------------- exhibits: build, compile, warm, dispose ---------------- */

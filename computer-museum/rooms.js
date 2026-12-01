@@ -172,15 +172,28 @@ try {
       const head = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.0, 1.9, 12), lampM); head.position.copy(a); head.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), d.clone().normalize()); scene.add(head);
       const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.3 * S, 6), lampM); stem.position.copy(P3(lx, ly, H + 0.15)); scene.add(stem);
       const cone = new THREE.Mesh(new THREE.ConeGeometry(0.62 * S, L, 20, 1, true), coneM(sp.hall === 'B' ? 0xd8d0ff : 0xffe2b8, sp.hall === 'C' ? 0.022 : 0.04)); cone.geometry.translate(0, -L / 2, 0); cone.position.copy(a); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), d.clone().normalize()); cone.renderOrder = 5; scene.add(cone); } });
-  // a few other visitors (the same people who queue outside), always turned to the camera like cut-outs
-  const visitors = [];
-  new THREE.TextureLoader().load('../images/entrance/people-idle.webp', (sheet) => { sheet.colorSpace = THREE.SRGBColorSpace;
-    const PPMS = 149.3, cw = 296 / PPMS * S * 1.08, ch = 492 / PPMS * S * 1.08, geo = new THREE.PlaneGeometry(cw, ch); geo.translate((148 - 87) / PPMS * S * 1.08, (246 - 17) / PPMS * S * 1.08, 0);
-    [[2.3, 3.9, 0, 0xe8d8c4], [-6.2, 10.1, 3, 0xcfc4b4], [3.5, 12.6, 6, 0xcfc4b4], [-2.4, 18.2, 10, 0xcfc4b4], [-2.5, 30.6, 4, 0x9a90d0], [2.4, 35.6, 9, 0x9a90d0], [-1.9, 26.6, 1, 0x9a90d0], [3.0, 45.9, 11, 0xffffff], [-3.2, 51.4, 2, 0xffffff], [6.3, 49.0, 8, 0xffffff]].forEach(([x, y, n, tint], k) => {
-      const t = sheet.clone(); t.needsUpdate = true; t.repeat.set(1 / 5, 1 / 12); t.offset.set(0, 1 - (n + 1) / 12);
-      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.35, color: tint })); m.position.copy(P3(x, y, 0)); scene.add(m);
-      const sh = new THREE.Mesh(new THREE.CircleGeometry(0.42 * S, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.copy(P3(x, y, 0.012)); sh.renderOrder = 1; scene.add(sh);
-      visitors.push({ m, t, next: 2 + k * 1.3, x, y }); BLOCKS.push([x - 0.25, y - 0.25, x + 0.25, y + 0.25]); }); });
+  // staffage: quiet low-poly figures standing at the exhibits, looking at them. They have no skeleton; a slow sway and
+  // breathing is done on the mesh itself, stronger towards the head, so nobody stands frozen.
+  const visitors = [], swayU = { value: 0 };
+  getJSON('museum/staffage.json').then((people) => {
+    const PL = [ // figure, x, y, what they look at (x, y), tone
+      ['42', -3.35, 1.75, 0.5, 3.2, 0], ['25', 2.7, 2.5, 3.98, 2.45, 0],
+      ['50', -6.9, 11.6, -8.4, 11.6, 1], ['04', -6.75, 17.2, -8.4, 17.6, 1], ['11', 3.95, 9.75, 5.4, 9.2, 1], ['52', 3.85, 8.75, 5.4, 9.2, 1], ['36', 0.4, 10.1, 0, 12.0, 1], ['80', -2.75, 15.95, -1.2, 14.0, 1],
+      ['67', -3.2, 30.6, -4.6, 30.57, 2], ['99', 3.2, 34.9, 4.6, 34.9, 2], ['40', -7.0, 31.5, -8.2, 31.7, 2], ['92', 7.0, 29.3, 8.2, 29.35, 2], ['17', 1.5, 32.0, 0, 33.9, 2],
+      ['59', 3.6, 46.0, 4.9, 46.0, 3], ['15', -3.6, 51.3, -4.9, 51.3, 3], ['01', 2.0, 51.5, 0.6, 49.7, 3]];
+    const TONE = [0xd9cfbf, 0xd6ccbc, 0xb9b2d8, 0xe6e2da];
+    PL.forEach(([id, x, y, tx, ty, tone], k) => { const d = people[id]; if (!d) return;
+      const pos3 = new Float32Array(d.p.length); for (let n = 0; n < pos3.length; n++) pos3[n] = d.p[n] / 1000 * S;
+      let geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos3, 3)); geo.setIndex(d.i); geo = geo.toNonIndexed(); geo.computeVertexNormals();
+      const mat = new THREE.MeshStandardMaterial({ color: TONE[tone], roughness: 0.92, metalness: 0, flatShading: true, envMapIntensity: 0.5 }), ph = k * 1.7, H = d.h * S;
+      mat.onBeforeCompile = (sh) => { sh.uniforms.uT = swayU; sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        float hh = clamp(position.y / ${H.toFixed(2)}, 0.0, 1.0); float up = hh * hh;
+        transformed.x += sin(uT * 0.9 + ${ph.toFixed(2)}) * ${(0.022 * S).toFixed(3)} * up; transformed.z += sin(uT * 0.6 + ${(ph * 1.3).toFixed(2)}) * ${(0.014 * S).toFixed(3)} * up;
+        transformed.y += sin(uT * 1.5 + ${ph.toFixed(2)}) * ${(0.006 * S).toFixed(3)} * smoothstep(0.55, 0.8, hh);`); };
+      const m = new THREE.Mesh(geo, mat); m.position.copy(P3(x, y, 0)); m.rotation.y = facing(tx - x, ty - y) + Math.PI; scene.add(m); // the scans face away from the centre of the pack they came in
+      const sh = new THREE.Mesh(new THREE.CircleGeometry(0.36 * S, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.copy(P3(x, y, 0.012)); sh.renderOrder = 1; scene.add(sh);
+      visitors.push({ m, x, y }); BLOCKS.push([x - 0.28, y - 0.28, x + 0.28, y + 0.28]); });
+  }).catch(() => {});
 
   /* ---------- walking ---------- */
   const pos = new THREE.Vector2(0, 1.6), keys = {}; let yaw = 0, pitch = -0.04, walkT = 0, wheel = 0, goal = null, busy = true, cur = -1;
@@ -256,7 +269,7 @@ try {
       const hi = hallAt(pos.y), H = HALLS[hi];
       if (hi !== cur) { cur = hi; $('roomName').textContent = H.name; $('roomYears').textContent = H.years; [...$('dots').children].forEach((b, k) => b.setAttribute('aria-current', String(k === hi - 1))); }
       const kk = Math.min(1, dt * 2.5); hemi.color.lerp(cA.set(H.hemi[0]), kk); hemi.groundColor.lerp(cB.set(H.hemi[1]), kk); hemi.intensity += (H.hemi[2] - hemi.intensity) * kk; key.color.lerp(cA.set(H.key[0]), kk); key.intensity += (H.key[1] - key.intensity) * kk;
-      for (const v of visitors) { v.m.rotation.y = Math.atan2(pos.x * S - v.m.position.x, -pos.y * S - v.m.position.z); if (now > v.next) { v.next = now + 2.5 + Math.random() * 4; v.t.offset.x = [0, 4, 0, 3, 4][Math.random() * 5 | 0] / 5; } }
+      swayU.value = now; for (const v of visitors) v.m.visible = Math.hypot(v.x - pos.x, v.y - pos.y) < 26;
       for (const it of exhibits) { const d = Math.hypot(it.sp.x - pos.x, it.sp.y - pos.y); it.slot.visible = d < 24; if (d < 11) { if (it.ex.tick) it.ex.tick(now, dt); for (const s of it.ex.screens) s.update(now); } }
     }
     camera.position.set(pos.x * S, EYE + Math.sin(walkT * 9) * 0.14, -pos.y * S);

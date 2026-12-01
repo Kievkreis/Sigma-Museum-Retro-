@@ -175,3 +175,5 @@ li:has(>a[href="#stuff"]),a[href="#stuff"]{display:none!important}
 .footx__tick div{display:inline-block;animation:footTick 60s linear infinite}
 @keyframes footTick{to{transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){.footx__tick div{animation:none}}
+#footer .social img{filter:brightness(0);opacity:.82}
+#footer .main-footer__contacts-item .icon{filter:none;background:linear-gradient(#ffe3a3,#f7a918);border-radius:10px;padding:5px;width:34px;height:34px;box-sizing:border-box}

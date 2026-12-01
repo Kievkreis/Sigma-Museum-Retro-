@@ -114,16 +114,25 @@ try {
       for (let k = 0; k < 9; k++) box(g, 0.7, 0.42, 0.1, mat(0xc9ccd4), -0.95 + (k % 3) * 0.95, -1.5 - (k / 3 | 0) * 0.62, 0.27); box(g, 0.3, 9, 0.3, mat(0x1a1040), 0, -7.8, 0);
       place(g, 0.625 + i * 0.03, (i % 2 ? -1 : 1) * 7.5, 6.5); g.rotateY((i % 2 ? 1 : -1) * 0.55); }); }
   // today: a pixel city on both sides of the last straight
-  const beams = [];
-  { const winT = (c) => { const t = tex(64, 128, (x, w, h) => { x.fillStyle = '#120a2c'; x.fillRect(0, 0, w, h); for (let yy = 4; yy < h; yy += 8) for (let xx = 4; xx < w; xx += 8) { const v = rnd(); if (v > 0.45) { x.fillStyle = v > 0.9 ? '#7fd6ff' : v > 0.8 ? '#ff5fa8' : c; x.fillRect(xx, yy, 4, 5); } } }); t.magFilter = THREE.NearestFilter; return t; };
+  const beams = [], train = [], fliers = [];
+  { const winT = (c) => { const t = tex(128, 256, (x, w, h) => { x.fillStyle = '#100a26'; x.fillRect(0, 0, w, h); for (let yy = 3; yy < h; yy += 8) { const dark = rnd() < 0.14, band = rnd() < 0.08; if (band) { x.fillStyle = c; x.globalAlpha = 0.85; x.fillRect(0, yy, w, 4); x.globalAlpha = 1; continue; } for (let xx = 2; xx < w; xx += 6) { const v = rnd(); if (!dark && v > 0.5) { x.fillStyle = v > 0.93 ? '#7fd6ff' : v > 0.86 ? '#ff5fa8' : c; x.globalAlpha = 0.55 + rnd() * 0.45; x.fillRect(xx, yy, 4, 5); } } } x.globalAlpha = 1; x.fillStyle = '#1c1240'; for (let xx = 0; xx < w; xx += 32) x.fillRect(xx, 0, 2, h); }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
     const tx = [winT('#ffd98a'), winT('#f08a2a'), winT('#f3d3a6')];
     for (let i = 0; i < 46; i++) { const side = i % 2 ? 1 : -1, w = 12 + rnd() * 14, h = 26 + rnd() * 80, x = side * (40 + rnd() * 95), z = -1050 - rnd() * 330;
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), new THREE.MeshBasicMaterial({ map: tx[i % 3] })); m.position.set(x, -14 + h / 2, z); scene.add(m);
+      const round = i % 7 === 3, m = new THREE.Mesh(round ? new THREE.CylinderGeometry(w / 2, w / 2, h, 20) : new THREE.BoxGeometry(w, h, w), new THREE.MeshBasicMaterial({ map: tx[i % 3] })); m.position.set(x, -14 + h / 2, z); scene.add(m);
+      if (i % 6 === 1) { const cap = new THREE.Mesh(new THREE.ConeGeometry(w * 0.6, w * 0.9, 4), mat(0x1a1040)); cap.position.set(x, -14 + h + w * 0.45, z); cap.rotation.y = Math.PI / 4; scene.add(cap); }
+      if (i % 5 === 0) { const strip = box(scene, 0.5, h * 0.8, 0.5, lit(['#ff4fa8', '#3fd8ff', '#ffb040'][i % 3]), x - side * (w / 2 + 0.3), -14 + h * 0.5, z + w / 2 + 0.3); }
       let top = -14 + h; if (i % 3 !== 1) { const h2 = h * (0.2 + rnd() * 0.25), m2 = new THREE.Mesh(new THREE.BoxGeometry(w * 0.66, h2, w * 0.66), m.material); m2.position.set(x, top + h2 / 2, z); scene.add(m2); top += h2; }
       if (i % 4 === 0) { box(scene, 0.4, 9, 0.4, mat(0x1a1040), x, top + 4.5, z); box(scene, 0.9, 0.9, 0.9, lit('#ff2a4a'), x, top + 9.2, z); const hb = glow(0xff2a4a, 9, 0.7); hb.position.set(x, top + 9.2, z); scene.add(hb); }
       if (i % 5 === 2) { const words = ['ARCADE', 'HI-FI', 'OPEN 24H', '1UP', 'RETRO', 'SIGMA'], wd = words[(i / 5 | 0) % words.length], col = ['#ff4fa8', '#3fd8ff', '#ffb040', '#5cff8a'][(i / 5 | 0) % 4];
         const st2 = tex(512, 128, (g2, W2, H2) => { g2.fillStyle = '#0b0f24'; g2.fillRect(0, 0, W2, H2); g2.fillStyle = col; g2.shadowColor = col; g2.shadowBlur = 18; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.font = '700 78px PixelBold, monospace'; g2.fillText(wd, W2 / 2, H2 / 2 + 4); });
         const sgn = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.9, w * 0.225), new THREE.MeshBasicMaterial({ map: st2, toneMapped: false })); sgn.position.set(x - side * (w / 2 + 0.15), -14 + h * 0.62, z); sgn.rotation.y = -side * Math.PI / 2; scene.add(sgn); } }
+    // sky bridges over the road, a monorail with a train of lights, flying traffic, and two big screens
+    for (const [z, y] of [[-1110, 38], [-1205, 52], [-1290, 30]]) { box(scene, 96, 3.2, 5, mat(0x1a1040), 0, y, z); box(scene, 96, 0.5, 5.2, lit(z % 2 ? '#3fd8ff' : '#ff4fa8'), 0, y - 1.9, z); for (let k = -5; k <= 5; k++) box(scene, 4.5, 1.4, 5.2, lit('#ffd98a'), k * 8.4, y + 0.2, z); }
+    box(scene, 1.2, 1.2, 420, mat(0x2a1f5a), -26, 20, -1220); for (let k = 0; k < 9; k++) box(scene, 1.6, 8, 1.6, mat(0x1a1040), -26, 8, -1040 - k * 44);
+    for (let k = 0; k < 5; k++) { const c = box(scene, 2.2, 2.4, 9, lit(k % 2 ? '#fff1c8' : '#7fd6ff'), -26, 21.8, 0); train.push(c); }
+    for (let k = 0; k < 18; k++) { const f = glow(k % 3 ? 0xffd98a : 0xff5a7a, 3.5, 0.9); f.userData = { y: 26 + rnd() * 60, z: -1060 - rnd() * 300, sp: (k % 2 ? 1 : -1) * (14 + rnd() * 22), ph: rnd() * 400 }; scene.add(f); fliers.push(f); }
+    for (const [x, z, ry, wd, col] of [[-34, -1100, 0.5, 'OLD BUT GOLD', '#ffb040'], [36, -1180, -0.5, 'INSERT COIN', '#3fd8ff']]) { const st3 = tex(1024, 256, (g2, W2, H2) => { g2.fillStyle = '#0b0f24'; g2.fillRect(0, 0, W2, H2); g2.strokeStyle = col; g2.lineWidth = 10; g2.strokeRect(12, 12, W2 - 24, H2 - 24); g2.fillStyle = col; g2.shadowColor = col; g2.shadowBlur = 30; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.font = '700 120px PixelBold, monospace'; g2.fillText(wd, W2 / 2, H2 / 2 + 6); });
+      const scr = new THREE.Mesh(new THREE.PlaneGeometry(30, 7.5), new THREE.MeshBasicMaterial({ map: st3, toneMapped: false, side: THREE.DoubleSide })); scr.position.set(x, 16, z); scr.rotation.y = ry; scene.add(scr); box(scene, 0.8, 26, 0.8, mat(0x1a1040), x - 10, 0, z); box(scene, 0.8, 26, 0.8, mat(0x1a1040), x + 10, 0, z); }
     for (const [sx, sz] of [[-70, -1150], [75, -1260]]) { const beam = new THREE.Mesh(new THREE.ConeGeometry(14, 260, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xcfd8ff, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.geometry.translate(0, -130, 0); beam.rotation.x = Math.PI; const pv = new THREE.Group(); pv.add(beam); pv.position.set(sx, -14, sz); scene.add(pv); beams.push(pv); } }
 
   /* ---------- gold coins to pick up by steering ---------- */
@@ -206,6 +215,7 @@ try {
     camera.fov = s.fov * (camera.aspect < 1 ? 1.3 : 1) + boost * 9 + speed * 3; camera.updateProjectionMatrix();
     sun.position.set(0, 170, -3000); sun.quaternion.copy(camera.quaternion); sunGlow.position.copy(sun.position);
     sky.position.copy(camera.position); for (const o of spinners) o.rotateY(dt * 0.6);
+    train.forEach((c, i) => { c.position.z = -1030 - ((now * 38 + i * 10.5) % 400); }); for (const f of fliers) { f.position.set(((now * f.userData.sp + f.userData.ph) % 400 + 400) % 400 - 200, f.userData.y, f.userData.z); }
     beams.forEach((b, i) => { b.rotation.z = Math.sin(now * 0.35 + i * 2) * 0.5; b.rotation.x = Math.cos(now * 0.27 + i) * 0.35; });
     for (const f of floaters) { f.spin.rotation.y += dt * 0.5; f.spin.position.y = Math.sin(now * 1.3 + f.t * 50) * 0.35; if (Math.abs(f.t - t) < 0.06) { if (f.ex.tick) f.ex.tick(now, dt); for (const sc of f.ex.screens) sc.update(now); } }
     for (const pd of pads) { if (pd.hit > 0) pd.hit -= dt; pd.m.material.opacity = 0.55 + 0.4 * Math.abs(Math.sin(now * 3 + pd.t * 40)); if (pd.hit <= 0 && Math.abs(t - pd.t) < 0.004 && Math.abs(lane - pd.lane) < 0.85) { pd.hit = 2; boost = 1; parent.postMessage({ museumJourneyPad: true }, '*'); } }

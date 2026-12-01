@@ -24,7 +24,8 @@ try {
   ];
   HALLS[0].hemi = HALLS[1].hemi; HALLS[0].key = HALLS[1].key;
   // where a visitor may walk (metres, Blender x/y): rooms, doorways and tunnels
-  const WALK = [[-4, 0, 4, 6], [-1.2, -1.4, 1.2, 0.2], [-1.45, 5.8, 1.45, 6.6], [-8, 6.35, 8, 20.35], [-1.35, 20.1, 1.35, 24.9], [-9, 24.65, 9, 38.65], [-1.35, 38.4, 1.35, 41.9], [-8, 41.65, 8, 55.65]];
+  // doorways and tunnels reach well into the rooms on both sides, so there is never a gap between two walkable areas
+  const WALK = [[-4, 0, 4, 6], [-1.2, -1.4, 1.2, 0.9], [-1.45, 5.2, 1.45, 7.2], [-8, 6.35, 8, 20.35], [-1.35, 19.5, 1.35, 25.5], [-9, 24.65, 9, 38.65], [-1.35, 37.8, 1.35, 42.5], [-8, 41.65, 8, 55.65]];
   const BLOCKS = data.blocks, RAD = 0.36;
   const free = (x, y) => { let ok = false; for (const a of WALK) if (x > a[0] + RAD && x < a[2] - RAD && y > a[1] + RAD * (a[3] - a[1] < 1.5 ? -1 : 1) && y < a[3] - RAD * (a[3] - a[1] < 1.5 ? -1 : 1)) { ok = true; break; }
     if (!ok) { // doorways and tunnels are narrow: only shrink them sideways
@@ -141,7 +142,7 @@ try {
     const bar = new THREE.Mesh(new THREE.BoxGeometry(fw * 0.55, 0.14, 0.5), barM); bar.position.set(0, fh / 2 + 1.5, 0.5);
     const wash = new THREE.Mesh(new THREE.PlaneGeometry(fw * 1.5, fh * 1.25), new THREE.MeshBasicMaterial({ map: washT, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); wash.position.set(0, fh / 2 + 1.4 - fh * 0.62, 0.19); wash.renderOrder = 3;
     g.add(fr, mt, pic, bar, wash); g.position.copy(P3(x + fx * 0.02, y + fy * 0.02, z)); g.rotation.y = facing(fx, fy); scene.add(g);
-    loader.load('../api/media/file/' + file + '.webp', (tx) => { tx.colorSpace = THREE.SRGBColorSpace; const a = tx.image.width / tx.image.height, want = ratio || 1.5; if (a > want) { tx.repeat.x = want / a; tx.offset.x = (1 - tx.repeat.x) / 2; } else { tx.repeat.y = a / want; tx.offset.y = (1 - tx.repeat.y) / 2; } pic.material.map = tx; pic.material.color.set(0xe6ded2); pic.material.needsUpdate = true; }, undefined, () => {});
+    loader.load('../api/media/file/' + file + '.webp', (tx) => { tx.colorSpace = THREE.SRGBColorSpace; const a = tx.image.width / tx.image.height, want = ratio || 1.5; if (a > want) { tx.repeat.x = want / a; tx.offset.x = (1 - tx.repeat.x) / 2; } else { tx.repeat.y = a / want; tx.offset.y = (1 - tx.repeat.y) / 2; } tx.anisotropy = renderer.capabilities.getMaxAnisotropy(); pic.material.map = tx; pic.material.color.set(0xf2ece2); pic.material.needsUpdate = true; }, undefined, () => {});
   }
   function wallText(head, lines, x, y, z, fx, fy, w, dark) {
     const W = 768, H = 150 + lines.length * 62, t = tex(W, H, (g) => { g.clearRect(0, 0, W, H); g.fillStyle = dark ? '#f3ead8' : '#261b16'; g.font = '700 64px PixelBold, sans-serif'; g.fillText(head, 8, 70); g.fillStyle = '#f7a918'; g.fillRect(8, 96, 120, 8); g.fillStyle = dark ? 'rgba(243,234,216,.85)' : 'rgba(38,27,22,.85)'; g.font = '38px SigmaSans, system-ui, sans-serif'; lines.forEach((l, i) => g.fillText(l, 8, 170 + i * 62)); });
@@ -156,6 +157,30 @@ try {
   wallText('1977 — 1989', ['Ten machines, from pocket', 'calculators to the IBM PS/2.'], 2.6, 6.36, 2.45, 0, 1, 1.9, true);
   // last hall: photographs between the banners
   hang('4Q4A0499', -7.98, 43.6, 2.3, 1, 0, 1.9); hang('4Q4A0508', 7.98, 43.6, 2.3, -1, 0, 1.9); hang('4Q4A0525', -7.98, 53.4, 2.3, 1, 0, 1.9); hang('4Q4A0540', 7.98, 53.4, 2.3, -1, 0, 1.9);
+
+  /* ---------- more to look at: lobby lighting, glass cases, track lights, and other visitors ---------- */
+  const coneM = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  halo(0xffb040, 70, P3(0, 5.9, 3.22), 0.28); halo(0xff4fa8, 34, P3(-3.8, 3.4, 2.2), 0.3);
+  for (const x of [-2.2, 0, 2.2]) { const c = new THREE.Mesh(new THREE.ConeGeometry(1.5 * S, 2.7 * S, 28, 1, true), coneM(0xffd9a0, 0.055)); c.position.copy(P3(x, 3.0, 1.35)); scene.add(c); halo(0xffd9a0, 16, P3(x, 3.0, 2.7), 0.6); }
+  for (const [x0, y0, x1, y1] of [[-3.97, 0.05, -3.97, 5.95], [3.97, 0.05, 3.97, 5.95]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, (y1 - y0) * S), new THREE.MeshBasicMaterial({ color: 0xffc870, toneMapped: false })); b.position.copy(P3(x0, (y0 + y1) / 2, 3.42)); scene.add(b);
+    const w = new THREE.Mesh(new THREE.PlaneGeometry((y1 - y0) * S, 1.6 * S), new THREE.MeshBasicMaterial({ map: washT, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); w.position.copy(P3(x0 + (x0 < 0 ? 0.03 : -0.03), (y0 + y1) / 2, 2.62)); w.rotation.y = facing(x0 < 0 ? 1 : -1, 0); w.renderOrder = 3; scene.add(w); }
+  const glassM = new THREE.MeshStandardMaterial({ color: 0xcfe6ff, transparent: true, opacity: 0.1, metalness: 1, roughness: 0.04, envMapIntensity: 2.2, depthWrite: false, side: THREE.DoubleSide }), edgeM = new THREE.LineBasicMaterial({ color: 0xc9973a });
+  const lampM = new THREE.MeshBasicMaterial({ color: 0x0f0d12 }), HALLH = { A: 5.2, B: 4.4, C: 6.0 };
+  SPOTS.forEach((sp) => { const niche = sp.x < -8.1, centre = Math.abs(sp.x) < 2 && (sp.hall === 'A' || sp.hall === 'C');
+    if (centre) { const gb = new THREE.BoxGeometry(0.96 * S, 0.8 * S, 0.96 * S), g = new THREE.Mesh(gb, glassM); g.position.copy(P3(sp.x, sp.y, sp.z + 0.41)); g.renderOrder = 4; scene.add(g); const e = new THREE.LineSegments(new THREE.EdgesGeometry(gb), edgeM); e.position.copy(g.position); scene.add(e); }
+    if (!niche) { const H = HALLH[sp.hall] - 0.3, lx = sp.x + sp.fx * 1.3, ly = sp.y + sp.fy * 1.3, a = P3(lx, ly, H), b = P3(sp.x, sp.y, sp.z + 0.2), d = b.clone().sub(a), L = d.length();
+      const head = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.0, 1.9, 12), lampM); head.position.copy(a); head.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), d.clone().normalize()); scene.add(head);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.3 * S, 6), lampM); stem.position.copy(P3(lx, ly, H + 0.15)); scene.add(stem);
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.62 * S, L, 20, 1, true), coneM(sp.hall === 'B' ? 0xd8d0ff : 0xffe2b8, sp.hall === 'C' ? 0.022 : 0.04)); cone.geometry.translate(0, -L / 2, 0); cone.position.copy(a); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), d.clone().normalize()); cone.renderOrder = 5; scene.add(cone); } });
+  // a few other visitors (the same people who queue outside), always turned to the camera like cut-outs
+  const visitors = [];
+  new THREE.TextureLoader().load('../images/entrance/people-idle.webp', (sheet) => { sheet.colorSpace = THREE.SRGBColorSpace;
+    const PPMS = 149.3, cw = 296 / PPMS * S * 1.08, ch = 492 / PPMS * S * 1.08, geo = new THREE.PlaneGeometry(cw, ch); geo.translate((148 - 87) / PPMS * S * 1.08, (246 - 17) / PPMS * S * 1.08, 0);
+    [[2.3, 3.9, 0, 0xe8d8c4], [-6.2, 10.1, 3, 0xcfc4b4], [3.5, 12.6, 6, 0xcfc4b4], [-2.4, 18.2, 10, 0xcfc4b4], [-2.5, 30.6, 4, 0x9a90d0], [2.4, 35.6, 9, 0x9a90d0], [-1.9, 26.6, 1, 0x9a90d0], [3.0, 45.9, 11, 0xffffff], [-3.2, 51.4, 2, 0xffffff], [6.3, 49.0, 8, 0xffffff]].forEach(([x, y, n, tint], k) => {
+      const t = sheet.clone(); t.needsUpdate = true; t.repeat.set(1 / 5, 1 / 12); t.offset.set(0, 1 - (n + 1) / 12);
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.35, color: tint })); m.position.copy(P3(x, y, 0)); scene.add(m);
+      const sh = new THREE.Mesh(new THREE.CircleGeometry(0.42 * S, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.copy(P3(x, y, 0.012)); sh.renderOrder = 1; scene.add(sh);
+      visitors.push({ m, t, next: 2 + k * 1.3, x, y }); BLOCKS.push([x - 0.25, y - 0.25, x + 0.25, y + 0.25]); }); });
 
   /* ---------- walking ---------- */
   const pos = new THREE.Vector2(0, 1.6), keys = {}; let yaw = 0, pitch = -0.04, walkT = 0, wheel = 0, goal = null, busy = true, cur = -1;
@@ -193,8 +218,8 @@ try {
   const mx = (x) => (x - MX0) * MS + (map.width - (MX1 - MX0) * MS) / 2, my = (y) => map.height - (y - MY0) * MS;
   function drawMap() {
     mg.clearRect(0, 0, map.width, map.height); mg.fillStyle = 'rgba(20,14,26,.86)'; mg.fillRect(0, 0, map.width, map.height);
-    WALK.forEach((a, i) => { mg.fillStyle = i === 5 ? '#3a2f6a' : i === 7 ? '#d9d2c6' : (a[2] - a[0] < 3.2 ? '#5a4a40' : '#c9a57a'); mg.fillRect(mx(a[0]), my(a[3]), (a[2] - a[0]) * MS, (a[3] - a[1]) * MS); });
-    mg.fillStyle = 'rgba(20,14,26,.55)'; for (const b of BLOCKS) mg.fillRect(mx(b[0]), my(b[3]), Math.max(1, (b[2] - b[0]) * MS), Math.max(1, (b[3] - b[1]) * MS));
+    WALK.forEach((a, i) => { mg.fillStyle = i === 5 ? '#3a2f6a' : i === 7 ? '#d9d2c6' : (a[2] - a[0] < 3.2 ? '#6a5a50' : '#c9a57a'); if (a[2] - a[0] < 3.2 && i !== 1) mg.globalCompositeOperation = 'destination-over'; else mg.globalCompositeOperation = 'source-over'; mg.fillRect(mx(a[0]), my(a[3]), (a[2] - a[0]) * MS, (a[3] - a[1]) * MS); });
+    mg.globalCompositeOperation = 'source-over'; mg.fillStyle = 'rgba(20,14,26,.55)'; for (const b of BLOCKS) mg.fillRect(mx(b[0]), my(b[3]), Math.max(1, (b[2] - b[0]) * MS), Math.max(1, (b[3] - b[1]) * MS));
     for (const s of SPOTS) { mg.fillStyle = s.hall === 'A' ? '#e84e19' : s.hall === 'B' ? '#ff4fa8' : '#1d6fa8'; mg.fillRect(mx(s.x) - 2, my(s.y) - 2, 4, 4); }
     if (goal) { mg.strokeStyle = '#f7a918'; mg.lineWidth = 2; mg.beginPath(); mg.arc(mx(goal.x), my(goal.y), 4, 0, 7); mg.stroke(); }
     mg.save(); mg.translate(mx(pos.x), my(pos.y)); mg.rotate(yaw);
@@ -212,7 +237,7 @@ try {
 
   function loop() {
     requestAnimationFrame(loop);
-    const dt = Math.min(clock.getDelta(), 0.05), now = clock.elapsedTime;
+    const dt = Math.min(clock.getDelta(), 0.1), now = clock.elapsedTime; // on a slow machine steps get longer, not slower
     if (!busy) {
       const turn = (keys.r ? 1 : 0) - (keys.l ? 1 : 0); yaw += turn * 1.9 * dt;
       let fwd = (keys.f ? 1 : 0) - (keys.b ? 1 : 0), strafe = (keys.sr ? 1 : 0) - (keys.sl ? 1 : 0);
@@ -231,6 +256,7 @@ try {
       const hi = hallAt(pos.y), H = HALLS[hi];
       if (hi !== cur) { cur = hi; $('roomName').textContent = H.name; $('roomYears').textContent = H.years; [...$('dots').children].forEach((b, k) => b.setAttribute('aria-current', String(k === hi - 1))); }
       const kk = Math.min(1, dt * 2.5); hemi.color.lerp(cA.set(H.hemi[0]), kk); hemi.groundColor.lerp(cB.set(H.hemi[1]), kk); hemi.intensity += (H.hemi[2] - hemi.intensity) * kk; key.color.lerp(cA.set(H.key[0]), kk); key.intensity += (H.key[1] - key.intensity) * kk;
+      for (const v of visitors) { v.m.rotation.y = Math.atan2(pos.x * S - v.m.position.x, -pos.y * S - v.m.position.z); if (now > v.next) { v.next = now + 2.5 + Math.random() * 4; v.t.offset.x = [0, 4, 0, 3, 4][Math.random() * 5 | 0] / 5; } }
       for (const it of exhibits) { const d = Math.hypot(it.sp.x - pos.x, it.sp.y - pos.y); it.slot.visible = d < 24; if (d < 11) { if (it.ex.tick) it.ex.tick(now, dt); for (const s of it.ex.screens) s.update(now); } }
     }
     camera.position.set(pos.x * S, EYE + Math.sin(walkT * 9) * 0.14, -pos.y * S);
@@ -238,6 +264,7 @@ try {
     renderer.render(scene, camera); drawMap();
   }
   if (document.fonts && document.fonts.load) { try { await Promise.all([document.fonts.load('700 40px PixelBold'), document.fonts.load('30px PixelMono')]); } catch (e) {} }
+  window.__museum = { free, pos };
   let start = null; try { start = JSON.parse(sessionStorage.getItem('museum.rooms') || 'null'); sessionStorage.removeItem('museum.rooms'); } catch (e) {}
   if (start && typeof start.x === 'number' && typeof start.y === 'number' && free(start.x, start.y)) { pos.set(start.x, start.y); yaw = start.yaw || 0; }
   // the hall the visitor stands in first, the others while they already walk

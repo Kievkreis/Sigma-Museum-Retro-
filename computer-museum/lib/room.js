@@ -129,7 +129,11 @@ function createRoom(canvas, { thumb = null, onChange = () => {} } = {}) {
     bt.colorSpace = THREE.SRGBColorSpace; bt.magFilter = THREE.NearestFilter;
     const band = new THREE.Mesh(new THREE.PlaneGeometry(FLOOR_W, 3.2),
       new THREE.MeshStandardMaterial({ map: bt, roughness: 0.4, metalness: 0.05, transparent: true, opacity: 0.92 }));
-    band.rotation.x = -Math.PI / 2; band.position.set(0, 0.004, -3.6); band.receiveShadow = true; // the striped band is no longer shown
+    band.rotation.x = -Math.PI / 2; band.position.set(0, 0.004, -4.6); band.scale.y = 0.4; band.material.opacity = 0.55; band.receiveShadow = true;
+    scene.add(band); // a thin band of the museum's stripes, far behind the exhibit
+    { const pc = document.createElement('canvas'); pc.width = pc.height = 256; const pg = pc.getContext('2d'), rg = pg.createRadialGradient(128, 128, 0, 128, 128, 128); rg.addColorStop(0, 'rgba(255,255,255,.55)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); pg.fillStyle = rg; pg.fillRect(0, 0, 256, 256);
+      const pool = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(pc), transparent: true, depthWrite: false, toneMapped: false })); pool.rotation.x = -Math.PI / 2; pool.position.set(0, 0.006, 0.5); scene.add(pool);
+      const wall = new THREE.Mesh(new THREE.PlaneGeometry(60, 34), pool.material.clone()); wall.material.opacity = 0.7; wall.position.set(0, 12, -12.9); scene.add(wall); } // a pool of light on the floor and a soft glow on the back wall
   }
 
   /* ---------------- exhibits: build, compile, warm, dispose ---------------- */

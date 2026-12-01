@@ -109,8 +109,8 @@
     a.appendChild(cv); a.appendChild(tip); a.appendChild(say); a.appendChild(mk('span', 'door__hint', 'Click anyone in the queue')); sec.appendChild(a);
     ex.insertAdjacentElement('afterend', sec);
     var c = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var bg = new Image(), walkImg = new Image(), idleImg = new Image(), okBg = false, okP = 0; bg.onload = function () { okBg = true; }; walkImg.onload = idleImg.onload = function () { okP++; };
-    bg.src = BASE + (Math.max(innerWidth, innerHeight * 1.7) * Math.min(devicePixelRatio || 1, 2) > 1500 ? 'street.webp' : 'street-s.webp'); walkImg.src = BASE + 'people-walk.webp'; idleImg.src = BASE + 'people-idle.webp';
+    var bg = new Image(), walkImg = new Image(), idleImg = new Image(), moreImg = new Image(), okBg = false, okP = 0, okMore = false; bg.onload = function () { okBg = true; }; walkImg.onload = idleImg.onload = function () { okP++; }; moreImg.onload = function () { okMore = true; };
+    bg.src = BASE + (Math.max(innerWidth, innerHeight * 1.7) * Math.min(devicePixelRatio || 1, 2) > 1500 ? 'street.webp' : 'street-s.webp'); walkImg.src = BASE + 'people-walk.webp'; idleImg.src = BASE + 'people-idle.webp'; moreImg.src = BASE + 'people-more.webp';
     var cw = 1, ch = 1, dpr = 1, s = 1, ox = 0, oy = 0;
     function layout() {
       cw = sec.clientWidth; ch = sec.clientHeight; dpr = Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
@@ -134,7 +134,12 @@
           if (r < 0.6 && behind && behind.mode === 'idle' && Math.abs(behind.tx - behind.x) < 1.5 && p.n !== 7 && k > 0) { var len = 4200 + Math.random() * 3800; setMode(p, 'back', len); setMode(behind, 'fwd', len); p.mate = behind; behind.mate = p; p.talk = 0; behind.talk = 700; }
           else if (p.n === 8 && r < 0.9) { setMode(p, 'photo', 1400); p.flash = 220; }
           else if (p.n === 5 && r < 0.85) { setMode(p, 'idle', 1200 + Math.random() * 1500); p.hop = 450; }
-          else if (r < 0.72) setMode(p, 'look', 1600 + Math.random() * 1600);
+          else if (p.n === 3 && r < 0.92) setMode(p, 'sip', 1500 + Math.random() * 900);
+          else if (p.n === 7 && r < 0.86) { setMode(p, 'bend', 2200 + Math.random() * 1400); p.chat = 650; p.word = ['good boy', 'sit!', 'soon, soon'][Math.random() * 3 | 0]; }
+          else if (r < 0.68) setMode(p, 'look', 1600 + Math.random() * 1600);
+          else if (r < 0.76) setMode(p, 'phone', 2200 + Math.random() * 2600);
+          else if (r < 0.84) setMode(p, 'round', 1400 + Math.random() * 1600);
+          else if (r < 0.87 && p.n !== 7 && p.n !== 5) setMode(p, 'bend', 1500 + Math.random() * 800);
           else if (r < 0.86) setMode(p, 'wave', 1500 + Math.random() * 900);
           else setMode(p, 'idle', 1800 + Math.random() * 3000);
         } else if (p.mode !== 'idle' && p.modeT <= 0) { if (p.mate) { p.mate.mate = null; setMode(p.mate, 'idle', 1500 + Math.random() * 3000); p.mate = null; } setMode(p, 'idle', 1200 + Math.random() * 3200); }
@@ -144,13 +149,13 @@
     function person(p, t) {
       var walking = (Math.abs(p.tx - p.x) > 1.5 && (p.delay <= 0 || p.leaving)) || (p.leaving && p.enter < 1), img = idleImg, fr = 0;
       if (walking && !still) { img = walkImg; fr = Math.floor(p.walkT / FR_MS) % 8; }
-      else if (p.mode === 'back') fr = p.talk > 0 && p.talk < 600 ? 2 : 1; else if (p.mode === 'fwd') fr = p.talk > 0 && p.talk < 600 ? 3 : 0; else if (p.mode === 'look') fr = 4; else if (p.mode === 'wave') fr = Math.floor(t / 320) % 2 ? 3 : 0;
+      else if (p.mode === 'back') fr = p.talk > 0 && p.talk < 600 ? 2 : 1; else if (p.mode === 'fwd') fr = p.talk > 0 && p.talk < 600 ? 3 : 0; else if (p.mode === 'look') fr = 4; else if (okMore && (p.mode === 'sip' || p.mode === 'bend' || p.mode === 'phone' || p.mode === 'round')) { img = moreImg; fr = p.mode === 'sip' ? 0 : p.mode === 'bend' ? 1 : p.mode === 'phone' ? 2 : 3; } else if (p.mode === 'wave') fr = Math.floor(t / 320) % 2 ? 3 : 0;
       var e = p.enter, sc = 1.14 * (1 - e * 0.085), hop = p.hop > 0 ? Math.abs(Math.sin(p.hop / 150 * Math.PI)) * 26 : 0, sway = walking || still ? 0 : Math.sin(t / 1500 + p.ph) * 0.011, breathe = walking || still ? 1 : 1 + Math.sin(t / 1100 + p.ph * 2) * 0.006;
       var dz = p.dz * (1 - Math.min(1, e * 2)) * (p.leaving ? Math.max(0, Math.min(1, (DOORX - p.x) / 200)) : 1), gx = p.x, gy = GROUND + dz - e * STEP; sc *= 1 + dz / 700;
       c.globalAlpha = p.a * 0.42; var g = c.createRadialGradient(gx, gy, 0, gx, gy, 62 * sc); g.addColorStop(0, 'rgba(8,4,24,.9)'); g.addColorStop(1, 'rgba(8,4,24,0)'); c.fillStyle = g;
       c.save(); c.translate(gx + 8, gy + 2); c.scale(1, 0.26); c.translate(-gx, -gy); c.fillRect(gx - 70, gy - 70, 140, 140); c.restore();
       c.globalAlpha = p.a; c.save(); c.translate(gx, gy - hop); c.rotate(sway); c.scale(1, breathe); c.drawImage(img, fr * SW, p.n * SH, SW, SH, -FX * sc, -FY * sc, SW * sc, SH * sc); c.restore();
-      if (p.chat > 0 && !walking) { var k = Math.min(1, (650 - p.chat) / 120) * Math.min(1, p.chat / 150), bx = gx + (p.mode === 'back' ? -46 : 46), by = gy - TALL[p.n] * PPM * 1.14 - 26; c.globalAlpha = p.a * k; c.font = '600 30px SigmaSans, system-ui, sans-serif'; var tw = Math.max(46, c.measureText(p.word).width + 30);
+      if (p.chat > 0 && !walking) { var k = Math.min(1, (650 - p.chat) / 120) * Math.min(1, p.chat / 150), bx = gx + (p.mode === 'back' ? -46 : 46), by = gy - TALL[p.n] * PPM * 1.14 - 26; c.globalAlpha = p.a * k; c.font = '600 28px SigmaSans, system-ui, sans-serif'; var tw = Math.max(46, c.measureText(p.word).width + 30);
         c.fillStyle = '#fff'; c.beginPath(); c.roundRect(bx - tw / 2, by - 44 - (1 - k) * 8, tw, 44, 20); c.fill(); c.beginPath(); c.moveTo(bx - 8, by - 2); c.lineTo(bx + (p.mode === 'back' ? 12 : -12), by + 12); c.lineTo(bx + 8, by - 2); c.fill();
         c.fillStyle = '#261b16'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(p.word, bx, by - 22 - (1 - k) * 8); }
       if (p.flash > 0) { var fx = gx + 88, fy = gy - 150 - hop; c.globalAlpha = Math.min(1, p.flash / 120); var f = c.createRadialGradient(fx, fy, 0, fx, fy, 190); f.addColorStop(0, 'rgba(255,255,255,1)'); f.addColorStop(0.25, 'rgba(255,250,230,.55)'); f.addColorStop(1, 'rgba(255,250,230,0)'); c.fillStyle = f; c.fillRect(fx - 190, fy - 190, 380, 380); }

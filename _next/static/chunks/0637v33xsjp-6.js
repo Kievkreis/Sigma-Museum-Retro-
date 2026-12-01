@@ -120,8 +120,8 @@
       tip.style.left = ((DOORX - ox) * s) + 'px'; tip.style.top = ((IH * 0.612 - oy) * s) + 'px';
     }
     var queue = [], castI = 0, lastT = 0, nextMove = 2600;
-    function spawn(x, tx) { var n = castI++ % 12; queue.push({ n: n, x: x, tx: tx, a: 1, ph: Math.random() * 6, hop: 0, flash: 0, enter: 0, leaving: false, walkT: Math.random() * 800, mode: 'idle', modeT: 1500 + Math.random() * 5000, talk: 0, mate: null, chat: 0 }); }
-    for (var i = 0; i < 9; i++) spawn(FIRST - i * SLOT, FIRST - i * SLOT);
+    function spawn(x, tx) { var n = castI++ % 12; queue.push({ n: n, x: x, tx: tx, a: 1, ph: Math.random() * 6, hop: 0, flash: 0, enter: 0, leaving: false, walkT: Math.random() * 800, mode: 'idle', modeT: 1500 + Math.random() * 5000, talk: 0, mate: null, chat: 0, sp: 0.82 + Math.random() * 0.36, v: 0, delay: 0, off: (Math.random() - 0.5) * 44, dz: Math.round((Math.random() - 0.5) * 30) }); }
+    for (var i = 0; i < 9; i++) { spawn(FIRST - i * SLOT, FIRST - i * SLOT); if (i) { queue[i].x += queue[i].off; queue[i].tx += queue[i].off; } }
     /* what people do while they wait: chat with a neighbour (one turns round), look up at the sign, or just shift their weight */
     var CHAT = ['…', '?', 'ha!', '!', '…', 'oh'];
     function setMode(p, m, ms) { p.mode = m; p.modeT = ms; }
@@ -141,11 +141,11 @@
       });
     }
     function person(p, t) {
-      var walking = Math.abs(p.tx - p.x) > 1.5 || (p.leaving && p.enter < 1), img = idleImg, fr = 0;
+      var walking = (Math.abs(p.tx - p.x) > 1.5 && (p.delay <= 0 || p.leaving)) || (p.leaving && p.enter < 1), img = idleImg, fr = 0;
       if (walking && !still) { img = walkImg; fr = Math.floor(p.walkT / FR_MS) % 8; }
       else if (p.mode === 'back') fr = p.talk > 0 && p.talk < 600 ? 2 : 1; else if (p.mode === 'fwd') fr = p.talk > 0 && p.talk < 600 ? 3 : 0; else if (p.mode === 'look') fr = 4;
       var e = p.enter, sc = 1.14 * (1 - e * 0.085), hop = p.hop > 0 ? Math.abs(Math.sin(p.hop / 150 * Math.PI)) * 26 : 0, sway = walking || still ? 0 : Math.sin(t / 1500 + p.ph) * 0.011, breathe = walking || still ? 1 : 1 + Math.sin(t / 1100 + p.ph * 2) * 0.006;
-      var gx = p.x, gy = GROUND - e * STEP;
+      var dz = p.dz * (1 - Math.min(1, e * 2)) * (p.leaving ? Math.max(0, Math.min(1, (DOORX - p.x) / 200)) : 1), gx = p.x, gy = GROUND + dz - e * STEP; sc *= 1 + dz / 700;
       c.globalAlpha = p.a * 0.42; var g = c.createRadialGradient(gx, gy, 0, gx, gy, 62 * sc); g.addColorStop(0, 'rgba(8,4,24,.9)'); g.addColorStop(1, 'rgba(8,4,24,0)'); c.fillStyle = g;
       c.save(); c.translate(gx + 8, gy + 2); c.scale(1, 0.26); c.translate(-gx, -gy); c.fillRect(gx - 70, gy - 70, 140, 140); c.restore();
       c.globalAlpha = p.a; c.save(); c.translate(gx, gy - hop); c.rotate(sway); c.scale(1, breathe); c.drawImage(img, fr * SW, p.n * SH, SW, SH, -FX * sc, -FY * sc, SW * sc, SH * sc); c.restore();
@@ -172,8 +172,10 @@
       var dt = Math.min(60, t - (lastT || t)); lastT = t;
       if (sec.clientWidth !== cw || sec.clientHeight !== ch) layout();
       if (!still) { nextMove -= dt; if (nextMove <= 0) { nextMove = 5200; var first = queue.filter(function (p) { return !p.leaving; })[0]; if (first) { first.leaving = true; first.tx = DOORX - 4; if (bubbleFor === first) bubbleT = 0; }
-          var n = 0; queue.forEach(function (p) { if (!p.leaving) p.tx = FIRST - (n++) * SLOT; }); spawn(Math.min(ox - 220, FIRST - n * SLOT - 400), FIRST - n * SLOT); } }
-      queue.forEach(function (p) { var d = p.tx - p.x, v = dt * 0.187; if (Math.abs(d) > 1.5) { p.x += Math.sign(d) * Math.min(Math.abs(d), v); p.walkT += dt; } else if (p.leaving) { p.enter = Math.min(1.25, p.enter + dt / 1500); p.walkT += dt; p.a = clamp((1.2 - p.enter) / 0.4, 0, 1); }
+          var n = 0; queue.forEach(function (p) { if (!p.leaving) { p.tx = FIRST - n * SLOT + (n ? p.off : 0); p.delay = n * 330 + Math.random() * 380; n++; } }); spawn(Math.min(ox - 220, FIRST - n * SLOT - 400), FIRST - n * SLOT); queue[queue.length - 1].tx += queue[queue.length - 1].off; } }
+      queue.forEach(function (p) { var d = p.tx - p.x; if (p.delay > 0 && !p.leaving) { p.delay -= dt; d = 0; }
+        var want = Math.abs(d) > 1.5 ? 0.187 * p.sp * Math.min(1, 0.35 + Math.abs(d) / 90) : 0; p.v += (want - p.v) * Math.min(1, dt / 160);
+        if (Math.abs(d) > 1.5) { var st = Math.min(Math.abs(d), Math.max(0.03, p.v) * dt); p.x += Math.sign(d) * st; p.walkT += st / 0.187 ; } else if (p.leaving) { p.enter = Math.min(1.25, p.enter + dt / 1500); p.walkT += dt; p.a = clamp((1.2 - p.enter) / 0.4, 0, 1); }
         if (p.hop > 0) p.hop -= dt; if (p.flash > 0) p.flash -= dt; });
       queue = queue.filter(function (p) { return p.enter < 1.25; }); if (!still) behave(dt);
       if (bubbleT > 0) { bubbleT -= dt; placeBubble(); if (bubbleT <= 0 || (bubbleFor && bubbleFor.leaving && bubbleFor.enter > 0.2)) { say.classList.remove('on'); bubbleFor = null; bubbleT = 0; } }
@@ -184,7 +186,7 @@
       /* the doorway breathes very slowly: no flicker, just warmth */
       var glow = 0.1 + 0.05 * Math.sin(t / 2300), gy = IH * 0.73, gr = c.createRadialGradient(DOORX, gy, 30, DOORX, gy, 620); gr.addColorStop(0, 'rgba(255,196,120,' + glow.toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,196,120,0)');
       c.globalCompositeOperation = 'lighter'; c.fillStyle = gr; c.fillRect(DOORX - 620, gy - 620, 1240, 1240); c.globalCompositeOperation = 'source-over';
-      if (okP > 1) { var order = queue.slice().sort(function (p, q) { return q.enter - p.enter; }); for (var i = 0; i < order.length; i++) person(order[i], t); }
+      if (okP > 1) { var order = queue.slice().sort(function (p, q) { return (q.enter - p.enter) || (p.dz - q.dz); }); for (var i = 0; i < order.length; i++) person(order[i], t); }
     }
     layout(); addEventListener('resize', layout); requestAnimationFrame(tick);
   }
@@ -207,8 +209,8 @@
     var main = document.getElementById('main'); if (!main || document.getElementById('journey')) return;
     var old = document.querySelector('.panel--green a[href*="spotify"]'), spotify = old ? old.href : 'https://open.spotify.com/';
     var sec = mk('section', 'journey'); sec.id = 'journey'; sec.setAttribute('aria-label', 'Old but Gold: the story in four chapters');
-    var pin = mk('div', 'journey__pin'), fr = mk('iframe', 'journey__frame'); fr.src = './computer-museum/journey.html'; fr.setAttribute('aria-hidden', 'true'); fr.tabIndex = -1; fr.title = 'The road';
-    var ui = mk('div', 'journey__ui'), year = mk('div', 'journey__year'), yNum = mk('b', null, '1987'), bar = mk('i'), fill = mk('u'); bar.appendChild(fill); year.appendChild(yNum); year.appendChild(bar); year.appendChild(mk('span', null, 'scroll to drive · move to steer · click for a boost'));
+    var pin = mk('div', 'journey__pin'), fr = mk('iframe', 'journey__frame'); fr.src = './computer-museum/journey.html?q=low'; fr.setAttribute('aria-hidden', 'true'); fr.tabIndex = -1; fr.title = 'The road';
+    var ui = mk('div', 'journey__ui'), year = mk('div', 'journey__year'), yNum = mk('b', null, '1987'), bar = mk('i'), fill = mk('u'); bar.appendChild(fill); year.appendChild(yNum); year.appendChild(bar); year.appendChild(mk('span', null, 'scroll to drive · mouse or A / D to steer · click, Space or blue arrows to boost'));
     var coin = mk('em', 'journey__coins', '0 / 17'); year.appendChild(coin); var tally = mk('p', 'journey__tally', '');
     var CH = [
       { a: 0.03, b: 0.2, k: '1987', h: 'A beige box lands on a desk.', p: 'It weighs twenty kilos, hums all night and never really leaves.' },
@@ -226,11 +228,14 @@
       if (e.data.museumJourneyReady) { if (e.data.total) coin.textContent = '0 / ' + e.data.total; ready = true; fr.classList.add('on'); queue(); } if (e.data.museumJourneyFail) { failed = true; sec.classList.add('journey--flat'); fr.remove(); window.dispatchEvent(new Event('resize')); } });
     pin.addEventListener('pointermove', function (e) { mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; if (e.pointerType === 'mouse') moved = true; queue(); });
     pin.addEventListener('click', function (e) { if (e.target.closest('a')) return; boostNext = true; queue(); });
+    var pinned = false, kx = 0, kdir = 0, kt = null;
+    addEventListener('keydown', function (e) { if (!pinned || e.metaKey || e.ctrlKey || /input|textarea/i.test((e.target.tagName || ''))) return; var k = e.key.toLowerCase(); if (k === 'a' || k === 'd') { kdir = k === 'a' ? -1 : 1; moved = true; if (!kt) kt = setInterval(function () { kx = clamp(kx + kdir * 0.09, -1, 1); mx = kx; queue(); if (!kdir) { clearInterval(kt); kt = null; } }, 30); } else if (e.key === ' ') { e.preventDefault(); boostNext = true; queue(); } });
+    addEventListener('keyup', function (e) { var k = e.key.toLowerCase(); if (k === 'a' || k === 'd') kdir = 0; });
     function draw() {
       queued = false; if (failed) return;
       var vh = innerHeight, r = sec.getBoundingClientRect(), span = sec.offsetHeight - vh, p = clamp(-r.top / span, 0, 1), active = r.bottom > -vh * 0.2 && r.top < vh * 1.2;
       /* pinned by hand (the page's containers clip position:sticky) */
-      if (r.top > 0) { pin.style.position = 'absolute'; pin.style.top = '0'; } else if (r.bottom < vh) { pin.style.position = 'absolute'; pin.style.top = span + 'px'; } else { pin.style.position = 'fixed'; pin.style.top = '0'; }
+      if (r.top > 0) { pin.style.position = 'absolute'; pin.style.top = '0'; pinned = false; } else if (r.bottom < vh) { pin.style.position = 'absolute'; pin.style.top = span + 'px'; pinned = false; } else { pin.style.position = 'fixed'; pin.style.top = '0'; pinned = true; }
       if (ready && fr.contentWindow) fr.contentWindow.postMessage({ museumJourney: p, active: active, mx: mx, my: my, steer: moved, boost: boostNext }, '*'); boostNext = false;
       if (!active) return;
       caps.forEach(function (el, i) { var c2 = CH[i], o = clamp((p - c2.a) / 0.035, 0, 1) * (1 - clamp((p - c2.b) / 0.035, 0, 1)); el.style.opacity = String(o); el.style.transform = 'translateY(' + ((1 - o) * 24) + 'px)'; el.style.visibility = o > 0 ? 'visible' : 'hidden'; });

@@ -110,7 +110,7 @@ html{-webkit-text-size-adjust:100%;line-height:1.15}body{margin:0}main{display:b
 
 /* The journey: replaces the green playlist panel */
 .panel--green{display:none!important}
-.journey{position:relative;height:720vh;background:#0b0f24;z-index:1}
+.journey{position:relative;height:980vh;background:#0b0f24;z-index:1}
 .journey__pin{position:absolute;left:0;top:0;width:100%;height:100vh;overflow:hidden;background:linear-gradient(#070a1c 0%,#151238 45%,#8a2383 78%,#f9a257 100%);cursor:pointer}
 .journey__frame{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;opacity:0;transition:opacity .8s}
 .journey__frame.on{opacity:1}

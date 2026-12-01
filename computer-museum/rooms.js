@@ -20,7 +20,7 @@ try {
     { id: 'L', name: 'Lobby', years: 'Welcome in', accent: '#f7a918', y0: -2, y1: 6.2, start: [0, 1.6] },
     { id: 'A', name: 'The Beige Age', years: '1977 — 1989', accent: '#f7a918', y0: 6.2, y1: 22.5, start: [0, 7.6], hemi: [0xfff0dc, 0x8a6f5a, 1.15], key: [0xffe2c0, 1.7] },
     { id: 'B', name: 'The Arcade', years: '1990 — 1999', accent: '#ff4fa8', y0: 22.5, y1: 40.0, start: [0, 25.8], hemi: [0x9a8cff, 0x2a1f4a, 0.75], key: [0xffb0e0, 1.25] },
-    { id: 'C', name: 'Pocket', years: '2000 — today', accent: '#3fd8ff', y0: 40.0, y1: 60, start: [0, 42.8], hemi: [0xffffff, 0xbfb8ac, 1.25], key: [0xfff6ea, 1.5] },
+    { id: 'C', name: 'Pocket', years: '2000 — today', accent: '#3fd8ff', y0: 40.0, y1: 60, start: [0, 42.5], hemi: [0xffffff, 0xbfb8ac, 1.25], key: [0xfff6ea, 1.5] },
   ];
   HALLS[0].hemi = HALLS[1].hemi; HALLS[0].key = HALLS[1].key;
   // where a visitor may walk (metres, Blender x/y): rooms, doorways and tunnels
@@ -195,8 +195,9 @@ try {
       if (goal) { if (fwd || strafe || turn) { goal = null; route = []; marker.visible = false; } else { const gx = goal.x - pos.x, gy = goal.y - pos.y, gd = Math.hypot(gx, gy);
         if (gd < 0.12) { goal = route.shift() || null; if (!goal) marker.visible = false; } else { const st = Math.min(gd, 3.0 * dt); dx = gx / gd * st; dy = gy / gd * st; let da = Math.atan2(gx, gy) - yaw; da = Math.atan2(Math.sin(da), Math.cos(da)); yaw += da * Math.min(1, dt * 4); pitch += (-0.04 - pitch) * Math.min(1, dt * 2); } } }
       let movedNow = false;
-      if (dx && free(pos.x + dx, pos.y)) { pos.x += dx; movedNow = true; }
-      if (dy && free(pos.x, pos.y + dy)) { pos.y += dy; movedNow = true; }
+      const stuck = !free(pos.x, pos.y); // never trap the visitor: from a blocked spot every step is allowed until they are out
+      if (dx && (stuck || free(pos.x + dx, pos.y))) { pos.x += dx; movedNow = true; }
+      if (dy && (stuck || free(pos.x, pos.y + dy))) { pos.y += dy; movedNow = true; }
       if (movedNow) walkT += dt; else if (goal && (dx || dy)) { goal = route.shift() || null; if (!goal) marker.visible = false; }
       if (pos.y < -0.95) { busy = true; location.href = '../index.html#door'; }
       const hi = hallAt(pos.y), H = HALLS[hi];

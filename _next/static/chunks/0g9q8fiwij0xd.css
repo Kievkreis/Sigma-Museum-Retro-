@@ -182,8 +182,11 @@ html{-webkit-text-size-adjust:100%;line-height:1.15}body{margin:0}main{display:b
 .journey__year i{border-radius:999px;overflow:hidden;height:8px!important}
 /* the commercials panel is switched off: its video no longer plays */
 .panel.panel-first{display:none!important}
-/* only one panel is left in the stuff box, so it no longer scrolls sideways */
-.pin-spacer:has(>#stuff){width:100%!important;max-width:100%!important;height:auto!important;padding:0!important;display:block!important}
-#stuff{position:relative!important;inset:auto!important;width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;transform:none!important}
-#stuff>.panel{transform:none!important;width:100%!important;flex:none}
+/* the green stuff-box section (commercials, quiz, playlist) is switched off */
+.pin-spacer:has(>#stuff),#stuff{display:none!important}
+li:has(>a[href="#stuff"]),a[href="#stuff"]{display:none!important}
+/* a retro typeface that is easier to read than the pixel one: the old family names now load Chakra Petch */
+@font-face{font-display:swap;font-family:PixelBold;font-style:normal;font-weight:700;src:url(../../../fonts/ChakraPetch-700.woff2) format("woff2")}
+@font-face{font-display:swap;font-family:PixelRegular;font-style:normal;font-weight:400;src:url(../../../fonts/ChakraPetch-500.woff2) format("woff2")}
+@font-face{font-display:swap;font-family:PixelMono;font-style:normal;font-weight:400;src:url(../../../fonts/ChakraPetch-500.woff2) format("woff2")}
 /*</museum-custom>*/

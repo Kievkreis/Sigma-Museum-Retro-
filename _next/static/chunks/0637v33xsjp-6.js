@@ -101,7 +101,7 @@
     /* the street is a Blender render (images/entrance/street.jpg); the visitors are 3D sprites rendered with the same light.
        All positions below are in the pixels of that 2560 x 1506 picture. */
     var IW = 2560, IH = 1506, PPM = 149.3, GROUND = IH * (1 - 0.0834), DOORX = IW * 0.7297, STEP = 94, SLOT = PPM * 1.34, FIRST = DOORX - PPM * 2.1;
-    var SW = 358, SH = 493, FX = 149, FY = SH - 17, BASE = './images/entrance/';
+    var SW = 296, SH = 492, FX = 87, FY = SH - 17, BASE = './images/entrance/', FR_MS = 110;
     var LINES = ['I came for the gift shop. Fine, and the Tamagotchi.', 'Three museums today. This is the fun one.', 'I learned to code on one of these. In 1989.', 'Is the queue always this long? Worth it.', 'I heard there is a Sega inside.', 'Mum says I can press ALL the buttons.', 'Cannot hear you. Mixtape, side B.', 'He just wants to see the Nokia.', 'Say cheese! It prints in a minute.', 'I was into retro before it was retro.', 'It said rain. It always says rain.', 'It is the manual. I actually read it.'];
     var TALL = [1.72, 1.86, 1.72, 1.72, 1.74, 1.42, 1.9, 1.76, 1.82, 1.9, 1.72, 1.8];
     var sec = mk('section', 'door'); sec.id = 'door'; sec.setAttribute('aria-label', 'Entrance to the 3D museum');
@@ -111,8 +111,8 @@
     a.appendChild(cv); a.appendChild(tip); a.appendChild(say); a.appendChild(mk('span', 'door__hint', 'Click anyone in the queue')); sec.appendChild(a);
     ex.insertAdjacentElement('afterend', sec);
     var c = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var bg = new Image(), ppl = new Image(), okBg = false, okP = false; bg.onload = function () { okBg = true; }; ppl.onload = function () { okP = true; };
-    bg.src = BASE + (Math.max(innerWidth, innerHeight * 1.7) * Math.min(devicePixelRatio || 1, 2) > 1500 ? 'street.jpg' : 'street-s.jpg'); ppl.src = BASE + 'people.webp';
+    var bg = new Image(), walkImg = new Image(), idleImg = new Image(), okBg = false, okP = 0; bg.onload = function () { okBg = true; }; walkImg.onload = idleImg.onload = function () { okP++; };
+    bg.src = BASE + (Math.max(innerWidth, innerHeight * 1.7) * Math.min(devicePixelRatio || 1, 2) > 1500 ? 'street.jpg' : 'street-s.jpg'); walkImg.src = BASE + 'people-walk.webp'; idleImg.src = BASE + 'people-idle.webp';
     var cw = 1, ch = 1, dpr = 1, s = 1, ox = 0, oy = 0;
     function layout() {
       cw = sec.clientWidth; ch = sec.clientHeight; dpr = Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
@@ -120,16 +120,38 @@
       tip.style.left = ((DOORX - ox) * s) + 'px'; tip.style.top = ((IH * 0.612 - oy) * s) + 'px';
     }
     var queue = [], castI = 0, lastT = 0, nextMove = 2600;
-    function spawn(x, tx) { var n = castI++ % 12; queue.push({ n: n, x: x, tx: tx, a: 1, ph: Math.random() * 6, hop: 0, flash: 0, enter: 0, leaving: false, walkT: 0 }); }
+    function spawn(x, tx) { var n = castI++ % 12; queue.push({ n: n, x: x, tx: tx, a: 1, ph: Math.random() * 6, hop: 0, flash: 0, enter: 0, leaving: false, walkT: Math.random() * 800, mode: 'idle', modeT: 1500 + Math.random() * 5000, talk: 0, mate: null, chat: 0 }); }
     for (var i = 0; i < 9; i++) spawn(FIRST - i * SLOT, FIRST - i * SLOT);
+    /* what people do while they wait: chat with a neighbour (one turns round), look up at the sign, or just shift their weight */
+    var CHAT = ['…', '?', 'ha!', '!', '…', 'oh'];
+    function setMode(p, m, ms) { p.mode = m; p.modeT = ms; }
+    function behave(dt) {
+      var line = queue.filter(function (p) { return !p.leaving; });
+      line.forEach(function (p, k) {
+        var moving = Math.abs(p.tx - p.x) > 1.5;
+        if (moving) { if (p.mode !== 'idle') { if (p.mate) { p.mate.mate = null; setMode(p.mate, 'idle', 1200); } p.mate = null; setMode(p, 'idle', 1500 + Math.random() * 3000); } return; }
+        p.modeT -= dt; if (p.chat > 0) p.chat -= dt;
+        if (p.mode === 'idle' && p.modeT <= 0) {
+          var behind = line[k + 1], r = Math.random();
+          if (r < 0.55 && behind && behind.mode === 'idle' && Math.abs(behind.tx - behind.x) < 1.5 && p.n !== 7 && k > 0) { var len = 4200 + Math.random() * 3800; setMode(p, 'back', len); setMode(behind, 'fwd', len); p.mate = behind; behind.mate = p; p.talk = 0; behind.talk = 700; }
+          else if (r < 0.8) setMode(p, 'look', 1600 + Math.random() * 1600);
+          else setMode(p, 'idle', 1800 + Math.random() * 3000);
+        } else if (p.mode !== 'idle' && p.modeT <= 0) { if (p.mate) { p.mate.mate = null; setMode(p.mate, 'idle', 1500 + Math.random() * 3000); p.mate = null; } setMode(p, 'idle', 2500 + Math.random() * 5000); }
+        if (p.mode === 'back' || p.mode === 'fwd') { p.talk -= dt; if (p.talk <= -700) { p.talk = 700; p.chat = 650; p.word = CHAT[Math.random() * CHAT.length | 0]; } }
+      });
+    }
     function person(p, t) {
-      var walking = Math.abs(p.tx - p.x) > 1.5 || (p.leaving && p.enter < 1), fr = 0;
-      if (walking && !still) { var k = Math.floor(p.walkT / 150) % 4; fr = k === 0 ? 1 : k === 2 ? 2 : 0; }
-      var e = p.enter, sc = 1.14 * (1 - e * 0.085), hop = p.hop > 0 ? Math.abs(Math.sin(p.hop / 150 * Math.PI)) * 26 : 0, bob = walking ? (fr ? 0 : 3) : Math.sin(t / 900 + p.ph) * 1.2;
+      var walking = Math.abs(p.tx - p.x) > 1.5 || (p.leaving && p.enter < 1), img = idleImg, fr = 0;
+      if (walking && !still) { img = walkImg; fr = Math.floor(p.walkT / FR_MS) % 8; }
+      else if (p.mode === 'back') fr = p.talk > 0 && p.talk < 600 ? 2 : 1; else if (p.mode === 'fwd') fr = p.talk > 0 && p.talk < 600 ? 3 : 0; else if (p.mode === 'look') fr = 4;
+      var e = p.enter, sc = 1.14 * (1 - e * 0.085), hop = p.hop > 0 ? Math.abs(Math.sin(p.hop / 150 * Math.PI)) * 26 : 0, sway = walking || still ? 0 : Math.sin(t / 1500 + p.ph) * 0.011, breathe = walking || still ? 1 : 1 + Math.sin(t / 1100 + p.ph * 2) * 0.006;
       var gx = p.x, gy = GROUND - e * STEP;
       c.globalAlpha = p.a * 0.42; var g = c.createRadialGradient(gx, gy, 0, gx, gy, 62 * sc); g.addColorStop(0, 'rgba(8,4,24,.9)'); g.addColorStop(1, 'rgba(8,4,24,0)'); c.fillStyle = g;
       c.save(); c.translate(gx + 8, gy + 2); c.scale(1, 0.26); c.translate(-gx, -gy); c.fillRect(gx - 70, gy - 70, 140, 140); c.restore();
-      c.globalAlpha = p.a; c.drawImage(ppl, fr * SW, p.n * SH, SW, SH, gx - FX * sc, gy - FY * sc - hop - bob, SW * sc, SH * sc);
+      c.globalAlpha = p.a; c.save(); c.translate(gx, gy - hop); c.rotate(sway); c.scale(1, breathe); c.drawImage(img, fr * SW, p.n * SH, SW, SH, -FX * sc, -FY * sc, SW * sc, SH * sc); c.restore();
+      if (p.chat > 0 && !walking) { var k = Math.min(1, (650 - p.chat) / 120) * Math.min(1, p.chat / 150), bx = gx + (p.mode === 'back' ? -46 : 46), by = gy - TALL[p.n] * PPM * 1.14 - 26; c.globalAlpha = p.a * k; c.font = '600 30px SigmaSans, system-ui, sans-serif'; var tw = Math.max(46, c.measureText(p.word).width + 30);
+        c.fillStyle = '#fff'; c.beginPath(); c.roundRect(bx - tw / 2, by - 44 - (1 - k) * 8, tw, 44, 20); c.fill(); c.beginPath(); c.moveTo(bx - 8, by - 2); c.lineTo(bx + (p.mode === 'back' ? 12 : -12), by + 12); c.lineTo(bx + 8, by - 2); c.fill();
+        c.fillStyle = '#261b16'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(p.word, bx, by - 22 - (1 - k) * 8); }
       if (p.flash > 0) { var fx = gx + 88, fy = gy - 150 - hop; c.globalAlpha = Math.min(1, p.flash / 120); var f = c.createRadialGradient(fx, fy, 0, fx, fy, 190); f.addColorStop(0, 'rgba(255,255,255,1)'); f.addColorStop(0.25, 'rgba(255,250,230,.55)'); f.addColorStop(1, 'rgba(255,250,230,0)'); c.fillStyle = f; c.fillRect(fx - 190, fy - 190, 380, 380); }
       c.globalAlpha = 1;
     }
@@ -149,11 +171,11 @@
       var r = sec.getBoundingClientRect(); if (r.bottom < -50 || r.top > innerHeight + 50) { lastT = t; return; }
       var dt = Math.min(60, t - (lastT || t)); lastT = t;
       if (sec.clientWidth !== cw || sec.clientHeight !== ch) layout();
-      if (!still) { nextMove -= dt; if (nextMove <= 0) { nextMove = 3400; var first = queue.filter(function (p) { return !p.leaving; })[0]; if (first) { first.leaving = true; first.tx = DOORX - 4; if (bubbleFor === first) bubbleT = 0; }
+      if (!still) { nextMove -= dt; if (nextMove <= 0) { nextMove = 5200; var first = queue.filter(function (p) { return !p.leaving; })[0]; if (first) { first.leaving = true; first.tx = DOORX - 4; if (bubbleFor === first) bubbleT = 0; }
           var n = 0; queue.forEach(function (p) { if (!p.leaving) p.tx = FIRST - (n++) * SLOT; }); spawn(Math.min(ox - 220, FIRST - n * SLOT - 400), FIRST - n * SLOT); } }
-      queue.forEach(function (p) { var d = p.tx - p.x, v = dt * 0.19; if (Math.abs(d) > 1.5) { p.x += Math.sign(d) * Math.min(Math.abs(d), v); p.walkT += dt; } else if (p.leaving) { p.enter = Math.min(1.25, p.enter + dt / 1500); p.walkT += dt; p.a = clamp((1.2 - p.enter) / 0.4, 0, 1); }
+      queue.forEach(function (p) { var d = p.tx - p.x, v = dt * 0.187; if (Math.abs(d) > 1.5) { p.x += Math.sign(d) * Math.min(Math.abs(d), v); p.walkT += dt; } else if (p.leaving) { p.enter = Math.min(1.25, p.enter + dt / 1500); p.walkT += dt; p.a = clamp((1.2 - p.enter) / 0.4, 0, 1); }
         if (p.hop > 0) p.hop -= dt; if (p.flash > 0) p.flash -= dt; });
-      queue = queue.filter(function (p) { return p.enter < 1.25; });
+      queue = queue.filter(function (p) { return p.enter < 1.25; }); if (!still) behave(dt);
       if (bubbleT > 0) { bubbleT -= dt; placeBubble(); if (bubbleT <= 0 || (bubbleFor && bubbleFor.leaving && bubbleFor.enter > 0.2)) { say.classList.remove('on'); bubbleFor = null; bubbleT = 0; } }
       c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#1c1422'; c.fillRect(0, 0, cv.width, cv.height);
       if (!okBg) return;
@@ -162,7 +184,7 @@
       /* the doorway breathes very slowly: no flicker, just warmth */
       var glow = 0.1 + 0.05 * Math.sin(t / 2300), gy = IH * 0.73, gr = c.createRadialGradient(DOORX, gy, 30, DOORX, gy, 620); gr.addColorStop(0, 'rgba(255,196,120,' + glow.toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,196,120,0)');
       c.globalCompositeOperation = 'lighter'; c.fillStyle = gr; c.fillRect(DOORX - 620, gy - 620, 1240, 1240); c.globalCompositeOperation = 'source-over';
-      if (okP) { var order = queue.slice().sort(function (p, q) { return q.enter - p.enter; }); for (var i = 0; i < order.length; i++) person(order[i], t); }
+      if (okP > 1) { var order = queue.slice().sort(function (p, q) { return q.enter - p.enter; }); for (var i = 0; i < order.length; i++) person(order[i], t); }
     }
     layout(); addEventListener('resize', layout); requestAnimationFrame(tick);
   }

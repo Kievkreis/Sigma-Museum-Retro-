@@ -5,54 +5,59 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Old but Gold — walk the museum</title>
 <style>
-@font-face{font-display:swap;font-family:PixelBold;font-weight:700;src:url(../fonts/PixeloidSans-Bold.woff2) format("woff2")}
-@font-face{font-display:swap;font-family:PixelMono;src:url(../fonts/PixeloidMono.woff2) format("woff2")}
-:root{--ink:#261b16;--paper:#e9d1b2;--gold:#f7a918;--green:#52ae32;--red:#e84e19}
+@font-face{font-display:swap;font-family:PixelBold;font-weight:700;src:url(../fonts/ChakraPetch-700.woff2) format("woff2")}
+@font-face{font-display:swap;font-family:PixelMono;src:url(../fonts/ChakraPetch-500.woff2) format("woff2")}
+@font-face{font-display:swap;font-family:SigmaSans;src:url(../fonts/SigmaSans-Regular.woff2) format("woff2")}
+:root{--ink:#261b16;--paper:#f3ead8;--gold:#f7a918;--ui:SigmaSans,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#120b08;color:var(--paper);font-family:PixelMono,ui-monospace,monospace;overflow:hidden}
-#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;filter:saturate(1.08) contrast(1.03)}
-.map{right:18px;top:76px;width:128px;height:208px;border:2px solid var(--paper);box-shadow:4px 4px 0 rgba(0,0,0,.6);cursor:pointer;image-rendering:pixelated}
-@media (max-width:700px){.map{width:86px;height:140px;top:70px;right:12px}}
-.vig{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,transparent 62%,rgba(40,25,15,.3) 100%)}
+html,body{margin:0;height:100%;background:#0d0a10;color:var(--paper);font-family:var(--ui);overflow:hidden}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.glass{background:linear-gradient(rgba(60,48,80,.62),rgba(22,16,32,.72));border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 10px 30px rgba(0,0,0,.45);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.map{right:18px;top:78px;width:104px;height:270px;border-radius:14px;cursor:pointer;padding:0}
+@media (max-width:700px){.map{width:70px;height:182px;top:70px;right:12px}}
 a{color:inherit}
 .hud{position:fixed;z-index:2;pointer-events:none}
 .hud > *{pointer-events:auto}
-.top{left:0;right:0;top:0;display:flex;align-items:flex-start;gap:14px;padding:16px 18px;background:linear-gradient(rgba(18,11,8,.85),transparent)}
-.btn{display:inline-block;background:var(--paper);color:var(--ink);border:2px solid var(--ink);box-shadow:4px 4px 0 rgba(0,0,0,.6);padding:7px 13px;font:inherit;font-size:14px;text-decoration:none;cursor:pointer}
-.btn:hover{background:var(--gold)}
-.title{margin-left:6px;line-height:1.1}
-.title b{display:block;font-family:PixelBold,monospace;font-size:clamp(20px,3vw,34px);color:var(--gold)}
-.title span{font-size:14px;opacity:.85}
+.top{left:0;right:0;top:0;display:flex;align-items:center;gap:14px;padding:14px 18px;background:linear-gradient(rgba(10,8,14,.7),transparent)}
+.btn{display:inline-block;font:inherit;font-size:15px;line-height:1.2;color:#2a1708;border:1px solid #a85a06;border-radius:999px;background:linear-gradient(#ffe3a3 0%,#fbbd45 46%,#f29d17 54%,#f7b638 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 1px 2px rgba(0,0,0,.35),0 8px 20px rgba(0,0,0,.35);text-shadow:0 1px 0 rgba(255,255,255,.5);padding:9px 17px;text-decoration:none;cursor:pointer;transition:filter .15s,transform .15s}
+.btn:hover{filter:brightness(1.08)}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{color:#fff;border-color:rgba(255,255,255,.5);background:linear-gradient(rgba(255,255,255,.28),rgba(255,255,255,.08) 50%,rgba(255,255,255,.02) 52%,rgba(255,255,255,.14));text-shadow:0 1px 2px rgba(0,0,0,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 20px rgba(0,0,0,.35);backdrop-filter:blur(10px)}
+.title{margin-left:6px;line-height:1.1;text-shadow:0 2px 12px rgba(0,0,0,.7)}
+.title b{display:block;font-family:PixelBold,monospace;font-weight:400;font-size:clamp(20px,2.6vw,32px);color:var(--gold)}
+.title span{font-size:14px;opacity:.9}
 .top .sp{margin-left:auto}
-.hint{left:18px;bottom:18px;font-size:12px;line-height:1.5;max-width:min(30vw,340px);background:rgba(24,15,11,.72);padding:8px 12px}
-.dots{left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:10px}
-.dots button{font:inherit;font-size:13px;padding:6px 12px;background:rgba(18,11,8,.75);color:var(--paper);border:2px solid var(--paper);cursor:pointer}
-.dots button[aria-current="true"]{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+.hint{left:18px;bottom:18px;font-size:13px;line-height:1.55;max-width:min(30vw,340px);padding:10px 16px;border-radius:14px}
+.dots{left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:4px;padding:4px;border-radius:999px}
+.dots button{font:inherit;font-size:14px;padding:8px 16px;background:transparent;color:var(--paper);border:0;border-radius:999px;cursor:pointer;white-space:nowrap}
+.dots button:hover{background:rgba(255,255,255,.12)}
+.dots button[aria-current="true"]{background:linear-gradient(#ffe3a3,#f7a918);color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 2px 6px rgba(0,0,0,.4)}
 .pad{right:18px;bottom:18px;display:grid;grid-template-columns:repeat(3,48px);gap:6px}
-.pad button{height:48px;font-size:18px;background:rgba(233,209,178,.9);color:var(--ink);border:2px solid var(--ink);touch-action:none;user-select:none;cursor:pointer}
+.pad button{height:48px;font-size:16px;color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:14px;background:linear-gradient(rgba(255,255,255,.26),rgba(255,255,255,.06));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 6px 16px rgba(0,0,0,.4);backdrop-filter:blur(10px);touch-action:none;user-select:none;cursor:pointer}
+.pad button:active{background:linear-gradient(#ffe3a3,#f7a918);color:var(--ink)}
 .pad span{visibility:hidden}
-#tip{position:fixed;z-index:3;pointer-events:none;display:none;transform:translate(16px,16px);background:var(--paper);color:var(--ink);border:2px solid var(--ink);box-shadow:4px 4px 0 rgba(0,0,0,.6);padding:6px 12px;font-size:14px;line-height:1.35;max-width:300px}
-#tip b{font-family:PixelBold,monospace;color:var(--red)}
-#tip i{display:block;font-style:normal;opacity:.7;font-size:12px}
-#fade{position:fixed;inset:0;z-index:5;background:#120b08;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .45s;text-align:center;padding:20px}
+#tip{position:fixed;z-index:3;pointer-events:none;display:none;transform:translate(16px,16px);background:linear-gradient(#fff,#f3efe8);color:var(--ink);border:1px solid rgba(38,27,22,.3);border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,.45);padding:8px 14px;font-size:15px;line-height:1.35;max-width:300px}
+#tip b{font-family:PixelBold,monospace;font-weight:400;color:#e84e19}
+#tip i{display:block;font-style:normal;opacity:.65;font-size:13px}
+#fade{position:fixed;inset:0;z-index:5;background:#0d0a10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .5s;text-align:center;padding:20px}
 #fade.done{opacity:0;pointer-events:none}
-#fade b{font-family:PixelBold,monospace;font-size:clamp(26px,5vw,56px);color:var(--gold)}
-#bar{width:min(320px,70vw);height:16px;border:2px solid var(--paper)}
-#bar i{display:block;height:100%;width:0;background:var(--green)}
+#fade b{font-family:PixelBold,monospace;font-weight:400;font-size:clamp(26px,5vw,56px);color:var(--gold)}
+#bar{width:min(320px,70vw);height:10px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}
+#bar i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#2f6f9f,#7fb2c8,#f3d3a6,#f08a2a,#e5512a);transition:width .25s}
 @media (max-width:1000px){.hint{display:none}.title span{display:none}}
+@media (max-width:700px){.dots button{padding:7px 10px;font-size:12px}.dots{bottom:78px}}
 </style>
 </head>
 <body>
-<canvas id="scene" tabindex="0" aria-label="3D museum room. Use the arrow keys or W A S D to walk."></canvas>
-<div class="vig" aria-hidden="true"></div>
+<canvas id="scene" tabindex="0" aria-label="3D museum. Use the arrow keys or W A S D to walk."></canvas>
 <div class="hud top">
-  <a class="btn" href="../index.html#door">← Street</a>
-  <div class="title"><b id="roomName">Room 1</b><span id="roomYears"></span></div>
+  <a class="btn ghost" href="../index.html#door">← Street</a>
+  <div class="title"><b id="roomName">Lobby</b><span id="roomYears"></span></div>
   <a class="btn sp" href="index.html">All 29 exhibits</a>
 </div>
-<canvas class="hud map" id="map" width="128" height="208" role="img" aria-label="Map of this room. Click it to walk to a spot."></canvas>
-<div class="hud hint" id="hint">Click the floor or a door to walk there<br>W A S D or arrows also work · drag to look<br>Click an exhibit to open it in full quality</div>
-<div class="hud dots" id="dots" role="group" aria-label="Rooms"></div>
+<canvas class="hud map glass" id="map" width="208" height="540" role="img" aria-label="Map of the museum, street at the bottom. Click it to walk to a spot."></canvas>
+<div class="hud hint glass" id="hint">Click the floor or the map to walk there<br>W A S D or arrows also work · drag to look<br>Click an exhibit to open it in full quality</div>
+<div class="hud dots glass" id="dots" role="group" aria-label="Halls"></div>
 <div class="hud pad" id="pad" aria-label="Walk">
   <span></span><button data-k="f" aria-label="Forward">▲</button><span></span>
   <button data-k="l" aria-label="Turn left">◀</button><button data-k="b" aria-label="Back">▼</button><button data-k="r" aria-label="Turn right">▶</button>
